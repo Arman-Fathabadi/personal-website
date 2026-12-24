@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiMenu, HiX } from 'react-icons/hi';
+import { site } from '@/data/site';
 
 const navLinks = [
   { name: 'About', url: '/#about' },
@@ -54,14 +55,16 @@ const Navbar = () => {
               </li>
             ))}
           </ol>
+          {site.resumeUrl && (
           <a
-            href="/resume.pdf"
+            href={site.resumeUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 py-2 text-sm font-mono text-green border border-green rounded hover:bg-green/10 transition-colors"
           >
             Resume
           </a>
+          )}
         </div>
 
         {/* Mobile Menu Button */}
@@ -99,8 +102,9 @@ const Navbar = () => {
                   </li>
                 ))}
               </ol>
+              {site.resumeUrl && (
               <a
-                href="/resume.pdf"
+                href={site.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setIsOpen(false)}
@@ -108,6 +112,7 @@ const Navbar = () => {
               >
                 Resume
               </a>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

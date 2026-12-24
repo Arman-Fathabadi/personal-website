@@ -1,20 +1,17 @@
 'use client';
 
-import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { FaGithub, FaLinkedin, FaEnvelope, FaCheckCircle, FaSpinner } from 'react-icons/fa';
+import { FaGithub, FaLinkedin, FaEnvelope } from 'react-icons/fa';
+import { site } from '@/data/site';
 
 export default function ContactSection() {
-  const [formStatus, setFormStatus] = useState<'idle' | 'loading' | 'success'>('idle');
-
-  const handleSubmit = (e: React.FormEvent) => {
+  // Opens the visitor's email app with the message filled in. Nothing is sent from here.
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setFormStatus('loading');
-    
-    // Simulate API call
-    setTimeout(() => {
-      setFormStatus('success');
-    }, 1500);
+    const data = new FormData(e.currentTarget);
+    const subject = `Portfolio message from ${data.get('name')}`;
+    const body = `${data.get('message')}\n\n${data.get('name')}\n${data.get('email')}`;
+    window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
   return (
@@ -32,30 +29,11 @@ export default function ContactSection() {
           Get In Touch
         </h3>
         <p className="text-slate text-lg mb-12">
-          I&apos;m currently looking for a summer 2026 internship! Whether you have a question or just want to say hi, my inbox is always open.
+          I&apos;m currently looking for a {site.internshipTerm} internship! Whether you have a question or just want to say hi, my inbox is always open.
         </p>
 
         {/* Contact Form */}
         <div className="relative overflow-hidden min-h-[400px]">
-          {formStatus === 'success' ? (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }} 
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-light-navy p-12 rounded shadow-lg border border-green/30 flex flex-col items-center justify-center h-full min-h-[400px]"
-            >
-              <FaCheckCircle className="text-green w-16 h-16 mb-6 animate-bounce" />
-              <h4 className="text-2xl text-lightest-slate font-semibold mb-2">Message Sent!</h4>
-              <p className="text-slate mb-8 max-w-[300px]">
-                Thanks for reaching out! I&apos;ll get back to you as soon as possible.
-              </p>
-              <button 
-                onClick={() => setFormStatus('idle')}
-                className="text-green font-mono text-sm hover:underline"
-              >
-                Send another message
-              </button>
-            </motion.div>
-          ) : (
             <form onSubmit={handleSubmit} className="text-left space-y-6 mb-12 bg-light-navy p-8 rounded shadow-lg border border-lightest-navy/30">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
@@ -63,7 +41,8 @@ export default function ContactSection() {
                   <input 
                     required 
                     type="text" 
-                    id="name" 
+                    id="name"
+                    name="name"
                     className="w-full bg-navy border border-slate/30 rounded px-4 py-3 text-lightest-slate focus:border-green outline-none transition-colors" 
                     placeholder="Your Name" 
                   />
@@ -73,7 +52,8 @@ export default function ContactSection() {
                   <input 
                     required 
                     type="email" 
-                    id="email" 
+                    id="email"
+                    name="email"
                     className="w-full bg-navy border border-slate/30 rounded px-4 py-3 text-lightest-slate focus:border-green outline-none transition-colors" 
                     placeholder="Email@example.com" 
                   />
@@ -83,28 +63,23 @@ export default function ContactSection() {
                 <label htmlFor="message" className="block text-sm font-mono text-green mb-2">Message</label>
                 <textarea 
                   required 
-                  id="message" 
+                  id="message"
+                    name="message"
                   rows={4} 
                   className="w-full bg-navy border border-slate/30 rounded px-4 py-3 text-lightest-slate focus:border-green outline-none transition-colors" 
                   placeholder="Message..."
                 ></textarea>
               </div>
-              <button 
-                disabled={formStatus === 'loading'}
-                type="submit" 
-                className={`w-full px-7 py-4 border border-green text-green font-mono rounded hover:bg-green/10 transition-colors flex items-center justify-center space-x-2 ${formStatus === 'loading' ? 'opacity-50 cursor-not-allowed' : ''}`}
+              <button
+                type="submit"
+                className="w-full px-7 py-4 border border-green text-green font-mono rounded hover:bg-green/10 transition-colors"
               >
-                {formStatus === 'loading' ? (
-                  <>
-                    <FaSpinner className="animate-spin w-5 h-5 mr-3" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <span>Send Message</span>
-                )}
+                Write this email
               </button>
+              <p className="text-sm text-slate">
+                This opens your email app with the message ready to send.
+              </p>
             </form>
-          )}
         </div>
 
         <div className="flex justify-center flex-wrap gap-8 text-lightest-slate mt-8">

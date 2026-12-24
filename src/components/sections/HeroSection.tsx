@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { site } from '@/data/site';
 
 export default function HeroSection() {
   return (
@@ -29,7 +30,7 @@ export default function HeroSection() {
         transition={{ duration: 0.5, delay: 0.3 }}
       >
         <h2 className="text-4xl sm:text-6xl font-semibold text-light-slate tracking-tight mb-6">
-          CS student at TMU | Seeking Summer 2026 Internship
+          CS student at TMU | Seeking {site.internshipTerm} Internship
         </h2>
       </motion.div>
 

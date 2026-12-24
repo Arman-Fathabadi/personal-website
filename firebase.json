@@ -11,12 +11,12 @@
       {
         "source": "**/*.@(js|css|html|woff2|ttf|svg|png|jpg|jpeg|gif)",
         "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=86400, immutable" }
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400, immutable"
+          }
         ]
       }
-    ],
-    "rewrites": [
-      { "source": "/**", "destination": "/index.html" }
     ]
   }
 }
