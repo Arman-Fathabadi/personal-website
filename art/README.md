@@ -9,4 +9,4 @@ Shrink a finished model before copying it to `public/film/real`:
 
     npx @gltf-transform/cli optimize coupe.glb coupe.min.glb --compress meshopt --texture-compress false --simplify false --palette false
 
-The parked cars also use `--simplify true --simplify-ratio 0.25 --simplify-error 0.002`.
+The parked cars also use `--simplify true --simplify-ratio 0.06 --simplify-error 0.008`, and the police car `--simplify true --simplify-ratio 0.4 --simplify-error 0.0008`.
