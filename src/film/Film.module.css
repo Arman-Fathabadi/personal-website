@@ -25,7 +25,17 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem var(--gutter);
-  color: var(--fg);
+  color: var(--dusk);
+}
+
+/* Film.tsx sets this from whatever is behind the header. */
+.light,
+.film[data-header='light'] .top {
+  color: var(--salt);
+}
+
+.film[data-header='dark'] .top {
+  color: var(--dusk);
 }
 
 .name {
@@ -48,19 +58,6 @@
   position: fixed;
 }
 
-/* The header takes the text colour of the scene behind it. */
-.top[data-at='1'] {
-  --fg: var(--salt);
-}
-
-.film[data-leaving] .pause {
-  display: none;
-}
-
-.top[data-at='end'] {
-  --fg: var(--dusk);
-}
-
 .pause {
   position: fixed;
   z-index: 10;
@@ -75,6 +72,14 @@
   color: var(--salt);
 }
 
+.film[data-scene='3'] .pause {
+  color: var(--ink);
+}
+
+.film[data-covered] .pause {
+  display: none;
+}
+
 .name:hover,
 .top nav a:hover,
 .pause:hover,
@@ -86,21 +91,48 @@
 
 /* Each stop is a tall stretch of page whose content stays pinned while the camera travels. */
 .stop {
+  --fg: var(--salt);
+  --button: var(--salt);
+  --button-over: #fff;
+  --button-text: var(--dusk);
+
   position: relative;
+  height: 260vh;
+  height: 260lvh;
 }
 
 .opening {
   --fg: var(--dusk);
+  --button: var(--ember);
+  --button-over: var(--ember-deep);
+  --button-text: var(--salt);
+
   height: 280vh;
   height: 280lvh;
 }
 
+/* Sideways swipes steer; up and down still scrolls. */
 .chase {
-  --fg: var(--salt);
-  height: 170vh;
-  height: 170lvh;
-  /* Sideways swipes steer; up and down still scrolls. */
   touch-action: pan-y;
+}
+
+.week {
+  --fg: var(--ink);
+  --button: var(--ink);
+  --button-over: #06202e;
+  --button-text: #fff;
+}
+
+/* The about page slides over this one, so nothing has to travel. */
+.coins {
+  height: 140vh;
+  height: 140lvh;
+}
+
+/* The only scene on a project page: the text below follows straight on. */
+.alone {
+  height: 100vh;
+  height: 100svh;
 }
 
 .pin {
@@ -136,26 +168,43 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: flex-end;
   gap: clamp(0.75rem, 2vh, 1.25rem);
   padding: max(5.25rem, 11vh) var(--gutter) max(1.5rem, 5vh);
 }
 
-.opening .words {
+/* These skies are empty on the left, so the words go there. */
+.opening .words,
+.week .words,
+.coins .words {
   justify-content: flex-start;
 }
 
-.chase .words {
-  justify-content: flex-end;
+.week .words,
+.coins .words {
+  padding-top: max(6rem, 16vh);
 }
 
-.chase .words::before {
+/* Shade behind words, in the colours of the scene. */
+.chase .words::before,
+.graph .words::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
+  pointer-events: none;
+}
+
+.chase .words::before {
   background:
     linear-gradient(rgb(7 11 38 / 0.8), rgb(7 11 38 / 0) 7rem),
     linear-gradient(75deg, rgb(7 11 38 / 0.88) 12%, rgb(7 11 38 / 0) 58%);
+}
+
+.graph .words::before {
+  background:
+    linear-gradient(rgb(255 220 194 / 0.9), rgb(255 220 194 / 0) 7rem),
+    radial-gradient(ellipse 62% 105% at 0% 100%, rgb(4 38 46 / 0.96) 45%, rgb(4 38 46 / 0));
 }
 
 .lede {
@@ -170,8 +219,9 @@
 }
 
 .title {
+  max-width: 9em;
   font-family: var(--font-anybody), sans-serif;
-  font-size: min(clamp(2.25rem, 1rem + 3.7vw, 5rem), 14vh);
+  font-size: min(clamp(2.25rem, 1rem + 3.7vw, 5rem), 14vh, 9.6vw);
   font-weight: 850;
   font-stretch: 150%;
   line-height: 0.95;
@@ -181,6 +231,11 @@
 .body {
   max-width: 34rem;
   text-wrap: pretty;
+}
+
+.week .body,
+.coins .body {
+  max-width: 27rem;
 }
 
 .quiet {
@@ -200,22 +255,13 @@
   min-height: 3rem;
   padding: 0.5rem 1.25rem;
   border-radius: 0.375rem;
-  background: var(--ember);
-  color: var(--salt);
+  background: var(--button);
+  color: var(--button-text);
   font-weight: 700;
 }
 
 .button:hover {
-  background: var(--ember-deep);
-}
-
-.chase .button {
-  background: var(--salt);
-  color: var(--dusk);
-}
-
-.chase .button:hover {
-  background: #fff;
+  background: var(--button-over);
 }
 
 .link {
@@ -226,45 +272,136 @@
   font-weight: 700;
 }
 
-.next {
-  position: relative;
-  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
-  background: var(--salt);
-  color: var(--dusk);
+/* The function visitors type. It only does something once the 3D runs. */
+.graphBox {
+  display: none;
+  width: min(100%, 30rem);
 }
 
-.next h2 {
-  max-width: 20ch;
-  font-family: var(--font-anybody), sans-serif;
-  font-size: clamp(1.75rem, 1rem + 2.3vw, 3.25rem);
+.ready .graphBox {
+  display: block;
+}
+
+.graphBox label {
+  display: block;
   font-weight: 700;
-  line-height: 1.05;
 }
 
-.next p {
-  max-width: 38rem;
-  margin-top: 1.25rem;
+.input {
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--salt);
+  border-radius: 0.375rem;
+  background: var(--salt);
+  color: #04262e;
+  font: 700 1.375rem / 1.3 var(--font-atkinson), sans-serif;
 }
 
-/* Phones: the letters fill the sky, so the words sit on the dark road instead. */
+.input[aria-invalid='true'] {
+  border-color: #ff9a7d;
+}
+
+.problem {
+  color: #ffc2ae;
+}
+
+.problem:not(:empty) {
+  margin-top: 0.4rem;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.examples button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  border: 2px solid rgb(255 243 222 / 0.55);
+  border-radius: 0.375rem;
+  background: rgb(4 38 46 / 0.6);
+  color: var(--salt);
+}
+
+.examples button:hover {
+  border-color: var(--salt);
+}
+
+.examples button[aria-pressed='true'] {
+  border-color: var(--salt);
+  background: var(--salt);
+  color: #04262e;
+  font-weight: 700;
+}
+
+/* Last scene: the letter sits on the left, the car and the sun on the right. */
+.contact {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  min-height: 100vh;
+  min-height: 100lvh;
+  padding: 6rem var(--gutter) 1.25rem;
+  color: var(--salt);
+}
+
+.contact .still {
+  z-index: -1;
+}
+
+.contact::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 7rem;
+  background: linear-gradient(rgb(42 7 25 / 0.75), rgb(42 7 25 / 0));
+}
+
+/* Phones: the scene fills the top, so the words sit at the bottom. */
 @media (max-aspect-ratio: 9/10) {
-  .opening .words {
-    --fg: var(--salt);
+  .opening .words,
+  .week .words,
+  .coins .words {
     justify-content: flex-end;
-    color: var(--fg);
   }
 
-  .opening .words::before {
+  .opening {
+    --fg: var(--salt);
+    --button: var(--salt);
+    --button-over: #fff;
+    --button-text: var(--dusk);
+  }
+
+  .opening .words::before,
+  .week .words::before,
+  .coins .words::before {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: 45% 0 0;
-    background: linear-gradient(to top, rgb(42 7 25 / 0.92) 45%, rgb(42 7 25 / 0));
+    inset: 0;
+    pointer-events: none;
   }
 
-  .opening .button {
-    background: var(--salt);
-    color: var(--dusk);
+  .opening .words::before {
+    background: linear-gradient(to top, rgb(42 7 25 / 0.92) 30%, rgb(42 7 25 / 0) 60%);
+  }
+
+  .week .words::before {
+    background: linear-gradient(to top, rgb(205 233 242 / 0.96) 33%, rgb(205 233 242 / 0) 60%);
+  }
+
+  .coins .words::before {
+    background:
+      linear-gradient(rgb(5 52 160 / 0.9), rgb(5 52 160 / 0) 7rem),
+      linear-gradient(to top, rgb(9 41 120 / 0.95) 30%, rgb(9 41 120 / 0) 60%);
   }
 
   .chase .words::before {
@@ -272,11 +409,44 @@
       linear-gradient(rgb(7 11 38 / 0.8), rgb(7 11 38 / 0) 7rem),
       linear-gradient(to top, rgb(7 11 38 / 0.9) 30%, rgb(7 11 38 / 0) 65%);
   }
+
+  .graph .words::before {
+    background:
+      linear-gradient(rgb(255 220 194 / 0.95) 2rem, rgb(255 220 194 / 0) 8rem),
+      linear-gradient(to top, rgb(4 38 46 / 0.97) 48%, rgb(4 38 46 / 0) 74%);
+  }
+
+  .contact {
+    padding-top: 58vh;
+    padding-top: 58svh;
+  }
+
+  .contact .still {
+    height: 100vh;
+    height: 100svh;
+  }
 }
 
 @media (max-width: 40rem) {
-  .roomy {
-    display: none;
+  .top {
+    font-size: 1rem;
+  }
+
+  .top nav a {
+    padding-inline: 0.5rem;
+  }
+
+  .top nav {
+    margin-right: -0.5rem;
+  }
+
+  .actions {
+    column-gap: 0.25rem;
+    font-size: 1rem;
+  }
+
+  .actions .link {
+    padding-inline: 0.6rem;
   }
 
   /* Icon only, level with the buttons. */
@@ -291,14 +461,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .top nav a {
-    padding-inline: 0.5rem;
-  }
-
-  .top nav {
-    margin-right: -0.5rem;
   }
 }
 

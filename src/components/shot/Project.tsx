@@ -1,0 +1,89 @@
+import Link from 'next/link';
+import { site } from '@/data/site';
+import { work, type Work } from '@/data/work';
+import Film from '@/film/Film';
+import film from '@/film/Film.module.css';
+import GraphBox from './GraphBox';
+import Header from './Header';
+import page from './Page.module.css';
+import Still from './Still';
+
+/** Scene and page colour of each project. */
+const LOOK = {
+  1: { scene: film.chase, page: page.night, light: true },
+  2: { scene: film.graph, page: page.reef, light: false },
+  3: { scene: film.week, page: page.morning, light: false },
+  4: { scene: film.coins, page: page.noon, light: true },
+};
+
+export default function Project({ project }: { project: Work }) {
+  const look = LOOK[project.stop];
+  const next = work[(work.indexOf(project) + 1) % work.length];
+  return (
+    <Film>
+      <Header light={look.light} />
+      <main id="main">
+        <section data-stop={project.stop} className={`${film.stop} ${look.scene} ${film.alone}`}>
+          <div className={film.pin}>
+            <Still stop={project.stop} eager />
+            <div className={film.words}>
+              <h1 className={film.title}>{project.name}</h1>
+              <p className={film.body}>
+                {project.kind}, {project.when}
+              </p>
+              {project.stop === 2 && <GraphBox />}
+              <div className={film.actions}>
+                {project.demo && (
+                  <a href={project.demo} className={film.button}>
+                    Try it live
+                  </a>
+                )}
+                <a href={project.source} className={project.demo ? film.link : film.button}>
+                  Source code
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div data-cover className={page.cover}>
+          <div data-tone className={`${page.section} ${look.page} ${page.story}`}>
+            <p className={page.opener}>{project.why}</p>
+            <section>
+              <h2 className={page.subheading}>What I built</h2>
+              <ul>
+                {project.built.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h2 className={page.subheading}>The hard part</h2>
+              <p>{project.hard}</p>
+            </section>
+            <section>
+              <h2 className={page.subheading}>What I learned</h2>
+              <p>{project.learned}</p>
+            </section>
+            <section>
+              <h2 className={page.subheading}>Built with</h2>
+              <p>{project.tech.join(', ')}</p>
+            </section>
+          </div>
+          <Link href={`/projects/${next.slug}`} className={`${page.next} ${LOOK[next.stop].page}`} data-tone>
+            <Still stop={next.stop} className={page.nextScene} />
+            <span className={page.nextWords}>
+              <span>Next project</span>
+              <span className={page.heading}>{next.name}</span>
+            </span>
+          </Link>
+          <footer data-tone className={`${page.ember} ${page.foot}`}>
+            <Link href="/#contact">Write to me</Link>
+            <a href={site.github}>GitHub</a>
+            <a href={site.linkedin}>LinkedIn</a>
+          </footer>
+        </div>
+      </main>
+    </Film>
+  );
+}

@@ -5,6 +5,9 @@
   --midnight: #070b26;
   --ember: #8f1038; /* the letters, primary buttons */
   --ember-deep: #6b0a2b;
+  --amber: #ffbe59; /* the about page, matched to the photo's background */
+  --ink: #0b2f42; /* text on the morning scene */
+  --stop: #b3122c; /* error messages */
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
   --fg: var(--dusk);
   --bg: var(--salt);

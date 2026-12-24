@@ -25,12 +25,16 @@ import {
   WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
-import { samplePose, TALL, WIDE } from './camera';
+import { CUT, samplePose } from './camera';
 import { buildCar, WHEEL_R, type Car } from './car';
 import { buildCity, glowHeight, glowMaterial, glowTexture, random } from './city';
+import { buildCoins } from './coins';
+import { FIRST_GRAPH, parse, type Graph } from './expression';
+import { buildGraph } from './graph';
 import { buildLetters } from './letters';
 import { blendLook, makeLook } from './looks';
 import { buildSky } from './sky';
+import { buildWeek } from './week';
 
 const ROAD_HALF = 5;
 const LETTERS_Z = -52;
@@ -41,8 +45,19 @@ const CRUISE = 34;
 /** Most pixels drawn per frame. Past this, large sharp screens drop below 60 frames a second. */
 const PIXELS = 2.6e6;
 
+/** Between these two the ground is gone and the road bridges the calculator's graph. */
+const GAP_FROM = -400;
+const GAP_TO = -720;
+const WEEK_AT = -884;
+const COINS_AT = -1100;
+
 /** Where the car is along the road at each moment of the film. */
-const DRIVE: [t: number, z: number][] = [[0, 0], [0.12, -6], [0.45, -56], [1, -185]];
+const DRIVE: [t: number, z: number][] = [
+  [0, 0], [0.12, -6], [0.45, -56], [1, -185], [1.2, -230], [1.75, -470], [2, -520], [2.25, -570], [2.75, -835], [3, -880],
+  [3.25, -920], [3.75, -1050], [4, -1085], [5, -1300],
+];
+/** Middle of the area with sharp shadows, in metres right of and behind the car. */
+const SHADOWS: [t: number, x: number, z: number][] = [[0, 0, -10], [1, 0, 0], [2, 0, -8], [2.5, -6, -4], [3, -10, -4], [3.5, 4, -10], [4, 8, -24], [5, 0, 0]];
 
 const { clamp, damp, lerp, smoothstep, degToRad } = MathUtils;
 
@@ -54,6 +69,9 @@ function along(t: number) {
   return lerp(z0, z1, clamp((t - t0) / (t1 - t0), 0, 1));
 }
 
+/** 0 outside a stretch of the film, 1 inside it, with a soft start and end. */
+const during = (t: number, a: number, b: number, c: number, d: number) => smoothstep(t, a, b) * (1 - smoothstep(t, c, d));
+
 export type FilmOptions = {
   /** Cut between stops instead of moving, for visitors who ask for less motion. */
   still?: boolean;
@@ -61,19 +79,21 @@ export type FilmOptions = {
   onFrame?: (t: number) => void;
 };
 export type Film = {
-  /** Film position: 0 is the opening, 1 the chase. */
+  /** Film position: opening, chase, graph, week, coins and the last sunset are 0 to 5. */
   seek(t: number, now?: boolean): void;
   /** Pointer position from -1 to 1 on both axes. */
   point(x: number, y: number): void;
   /** Steering from the keyboard, -1 to 1. */
   steer(x: number): void;
+  /** Turns the ground at the calculator into a function. False when it has no value there. */
+  plot(graph: Graph): boolean;
   play(on: boolean): void;
   /** Stops everything that moves by itself; scrolling and steering still work. */
   hush(on: boolean): void;
   draw(): void;
   readonly t: number;
-  /** Prepares every scene so that none of them stutters the first time it appears. */
-  warm(): Promise<void>;
+  /** Prepares the scenes at these positions so that none of them stutters the first time it appears. */
+  warm(positions: number[]): Promise<void>;
   dispose(): void;
 };
 
@@ -120,9 +140,11 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   const groundMaterial = new MeshStandardMaterial({ transparent: true, roughness: 0.95, depthWrite: false });
   const run = { value: 0 };
   const wet = { value: 0 };
+  const salt = { value: 0 };
   groundMaterial.onBeforeCompile = (s) => {
     s.uniforms.uRun = run;
     s.uniforms.uWet = wet;
+    s.uniforms.uSalt = salt;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -131,7 +153,7 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
         '#include <common>',
         `#include <common>
         varying vec3 vWorld;
-        uniform float uRun, uWet;
+        uniform float uRun, uWet, uSalt;
         float gh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         // Distance to the nearest cell edge, for the plates that salt dries into.
         float plates(vec2 p) {
@@ -156,10 +178,12 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
         `#include <color_fragment>
         vec2 gp = vec2(vWorld.x, vWorld.z + uRun);
         float patches = gn(gp * 0.16) * 0.65 + gn(gp * 0.6) * 0.35;
-        if (uWet < 0.5) {
+        float bridge = step(vWorld.z, ${GAP_FROM.toFixed(1)}) * step(${GAP_TO.toFixed(1)}, vWorld.z);
+        if (bridge > 0.5) discard;
+        if (uSalt > 0.0) {
           float reach = 1.0 - smoothstep(14.0, 60.0, distance(cameraPosition, vWorld));
           float ridge = reach > 0.0 ? 1.0 - smoothstep(0.02, 0.09, plates(gp * 0.55 + gn(gp * 0.9) * 0.35)) : 0.0;
-          ridge *= reach * (1.0 - uWet * 2.0);
+          ridge *= reach * uSalt;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.66), ridge * 0.55);
           diffuseColor.a = mix(diffuseColor.a, 1.0, ridge * 0.55);
         }
@@ -169,7 +193,10 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
         diffuseColor.a = mix(diffuseColor.a, diffuseColor.a * 0.62, graze);
         diffuseColor.a = mix(diffuseColor.a, 1.0, smoothstep(0.42, 0.75, patches) * mix(0.25, 0.6, uWet));
         // Wet asphalt breaks reflections up along the direction of travel.
-        diffuseColor.a += uWet * (gn(gp * vec2(5.0, 0.7)) - 0.5) * 0.3;`,
+        diffuseColor.a += uWet * (gn(gp * vec2(5.0, 0.7)) - 0.5) * 0.3;
+        // No reflections on the bridge or close to the cut edges, where they would show the drop.
+        float drop = max(${GAP_TO.toFixed(1)} - vWorld.z, vWorld.z - ${GAP_FROM.toFixed(1)});
+        diffuseColor.a = mix(1.0, diffuseColor.a, smoothstep(20.0, 110.0, drop));`,
       );
   };
   const ground = new Mesh(new PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), groundMaterial);
@@ -182,8 +209,9 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     groundMaterial.onBeforeCompile(s, r);
     s.uniforms.uMark = mark;
     s.fragmentShader = s.fragmentShader
-      .replace('uniform float uRun, uWet;', 'uniform float uRun, uWet;\nuniform vec3 uMark;')
-      .replace('if (uWet < 0.5)', 'if (false)')
+      .replace('uniform float uRun, uWet, uSalt;', 'uniform float uRun, uWet, uSalt;\nuniform vec3 uMark;')
+      .replace('if (bridge > 0.5) discard;', '')
+      .replace('if (uSalt > 0.0)', 'if (false)')
       .replace(
         'vec3 toEye =',
         `float dash = step(abs(vWorld.x), 0.09) * step(fract(gp.y / 9.0), 0.42);
@@ -217,6 +245,18 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
 
   const city = buildCity(CITY_LENGTH, small ? 1.35 : 1, glow);
   world.add(city.group);
+
+  const graph = buildGraph(GAP_FROM, GAP_TO, small);
+  graph.plot(parse(FIRST_GRAPH), 0, true);
+  scene.add(graph.group);
+  const week = buildWeek();
+  week.group.position.set(-17, 0, WEEK_AT);
+  week.group.rotation.y = Math.PI / 2;
+  const coins = buildCoins(small);
+  coins.group.position.set(14.5, 0, COINS_AT);
+  world.add(week.group, coins.group);
+  let weekSorted = -1;
+  let coinsSorted = -1;
 
   const hero = buildCar({ paint: '#eef0f3' }, { wing: true });
   world.add(hero.group);
@@ -323,7 +363,7 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   const place = (dt: number) => {
     blendLook(look, t);
     const z = along(t);
-    const chase = smoothstep(t, 0.72, 0.96);
+    const chase = during(t, 0.72, 0.96, 1.05, 1.4);
 
     // Light and air
     const u = sky.uniforms;
@@ -347,6 +387,8 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     roadMaterial.opacity = lerp(0.86, 0.6, look.night);
     mark.value.copy(look.mark);
     wet.value = look.night;
+    salt.value = look.salt;
+    graph.cliff.copy(look.ground).multiplyScalar(0.8);
     key.color.copy(look.key);
     key.intensity = look.keyPower;
     scene.environmentIntensity = look.fill;
@@ -361,7 +403,8 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     lastZ = z;
     run.value -= cruise * dt;
     hero.group.position.set(laneX, 0, z);
-    hero.group.rotation.set(0, yaw, clamp(side * 0.008, -0.05, 0.05));
+    // At the last stop the car stands at an angle, parked.
+    hero.group.rotation.set(0, yaw + (t > CUT ? 0.62 : 0), clamp(side * 0.008, -0.05, 0.05));
     for (const w of hero.wheels) w.rotation.x -= rolled / WHEEL_R;
     for (const w of hero.steer) w.rotation.y = clamp(yaw * 1.6, -0.5, 0.5);
     hero.lamps.value = look.night;
@@ -369,26 +412,39 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     tailGlow.value = 0.12 + look.night * 0.75;
 
     letters.group.visible = t < 0.72;
-    city.group.visible = t > 0.2;
-    city.night.value = smoothstep(t, 0.3, 0.75);
+    city.group.visible = t > 0.2 && t < 1.9;
+    city.night.value = during(t, 0.3, 0.75, 1.3, 1.7);
     if (city.group.visible) city.place(CITY_FROM, -run.value, smoothstep(t, 0.2, 0.62));
 
+    graph.group.visible = t > 1.15 && t < 2.85;
+    if (graph.group.visible) graph.move(dt, time, z);
+    week.group.visible = t > 2.3 && t < 3.85;
+    if (week.group.visible) {
+      const sorted = clamp((t - 2.42) / 0.54, 0, 1);
+      if (sorted !== weekSorted || sorted < 1) week.place((weekSorted = sorted), time);
+    }
+    coins.group.visible = t > 3.08 && t <= CUT;
+    if (coins.group.visible) {
+      const sorted = clamp((t - 3.4) / 0.56, 0, 1);
+      if (sorted !== coinsSorted) coins.place((coinsSorted = sorted));
+    }
+
     cops.forEach((c, i) => {
-      c.car.group.visible = t > 0.4;
+      c.car.group.visible = t > 0.4 && t < 1.6;
       const swing = Math.sin(time * (0.7 + i * 0.23) + i * 2) * 0.5;
       const want = clamp(laneX * 0.75 + c.lane + swing, -3.6, 3.6);
       const old = c.x;
       c.x = dt ? damp(c.x, want, 1.5 - i * 0.25, dt) : want;
       const drift = dt ? (c.x - old) / dt : 0;
       const surge = Math.sin(time * 0.9 + i * 1.7) * 0.8;
-      // They come out of the dark as the chase begins.
-      const back = c.gap + surge + (1 - smoothstep(t, 0.55, 0.95)) * 60;
+      // They come out of the dark as the chase begins and give up when it ends.
+      const back = c.gap + surge + (1 - during(t, 0.55, 0.95, 1.08, 1.5)) * 60;
       c.car.group.position.set(c.x, 0, z + back);
       c.car.group.rotation.y = clamp(-drift * 0.05, -0.25, 0.25);
       for (const w of c.car.wheels) w.rotation.x -= rolled / WHEEL_R;
       c.car.lamps.value = 1;
       const beat = (time * 2.6 + i * 0.37) % 1;
-      const on = smoothstep(t, 0.5, 0.8);
+      const on = during(t, 0.5, 0.8, 1.2, 1.5);
       c.red.value = on * (beat < 0.5 ? (beat % 0.17 < 0.1 ? 1.25 : 0.35) : 0.12);
       c.blue.value = on * (beat >= 0.5 ? ((beat - 0.5) % 0.17 < 0.1 ? 1.35 : 0.4) : 0.12);
       c.beams.value = on * 0.8;
@@ -400,11 +456,15 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     sirenBlue.intensity = cops[1].blue.value * 70;
 
     // Camera
-    const pose = samplePose(tall ? TALL : WIDE, t, eye, aim);
+    const pose = samplePose(tall, t, eye, aim);
     const calm = still ? 0 : 1;
     eye.x += pointer.sx * 0.5 * (1 - chase * 0.6) * calm + laneX * 0.35 * chase;
     eye.y = Math.max(0.45, eye.y - pointer.sy * 0.28 * calm);
     aim.x += pointer.sx * 0.5 * calm + laneX * 0.55 * chase;
+    // Away from the chase the camera floats a little, so a resting scene still feels filmed.
+    const drift = (1 - chase) * smoothstep(t, 1.2, 1.9) * calm;
+    eye.x += Math.sin(time * 0.23) * 0.35 * drift;
+    eye.y += Math.sin(time * 0.31) * 0.14 * drift;
     const shake = chase * calm * 0.012;
     camera.position.set(eye.x + Math.sin(time * 31) * shake, eye.y + Math.sin(time * 37) * shake, eye.z + z);
     camera.lookAt(aim.x, aim.y, aim.z + z);
@@ -425,7 +485,12 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
 
     const kt = degToRad(look.keyTurn);
     const kl = degToRad(look.keyLift);
-    key.target.position.set(0, 0, z - 10 * (1 - chase));
+    let s = 0;
+    while (s < SHADOWS.length - 2 && t > SHADOWS[s + 1][0]) s++;
+    const [sa, xa, za] = SHADOWS[s];
+    const [sb, xb, zb] = SHADOWS[s + 1];
+    const sf = clamp((t - sa) / (sb - sa), 0, 1);
+    key.target.position.set(lerp(xa, xb, sf), 0, z + lerp(za, zb, sf));
     key.position
       .set(Math.sin(kt) * Math.cos(kl), Math.sin(kl), -Math.cos(kt) * Math.cos(kl))
       .multiplyScalar(110)
@@ -441,6 +506,8 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
       reflections = next;
     }
 
+    // Over the bridge there is nothing for a reflection to show in.
+    mirror.visible = camera.position.z > GAP_FROM || camera.position.z < GAP_TO;
     for (const [a, b] of pairs) {
       b.position.copy(a.position);
       b.quaternion.copy(a.quaternion);
@@ -473,6 +540,7 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   const watch = new ResizeObserver(resize);
   watch.observe(canvas);
 
+  let closed = false;
   let hushed = false;
   let raf = 0;
   let last = 0;
@@ -490,7 +558,7 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     if (Math.abs(t - goal) < 0.0002) t = goal;
     pointer.sx = damp(pointer.sx, pointer.x, 4, dt);
     pointer.sy = damp(pointer.sy, pointer.y, 4, dt);
-    cruise = hushed ? 0 : CRUISE * smoothstep(t, 0.6, 0.95);
+    cruise = hushed ? 0 : CRUISE * during(t, 0.6, 0.95, 1.03, 1.35);
     place(dt);
     draw();
     onFrame?.(t);
@@ -519,26 +587,29 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     get t() {
       return t;
     },
-    async warm() {
+    async warm(positions) {
       await renderer.compileAsync(scene, camera);
-      const at = t;
       const gl = renderer.getContext();
       const pixel = new Uint8Array(4);
-      for (const stop of [0, 0.35, 0.55, 0.8, 1]) {
+      for (const stop of positions) {
+        if (closed) return;
+        // Redrawn at the real position before the browser shows anything.
+        const at = t;
         t = stop;
         place(0);
         draw();
         // Reading a pixel back makes the graphics chip finish its preparation now, not mid-scroll.
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-        await new Promise((r) => setTimeout(r));
+        t = at;
+        place(0);
+        draw();
+        await new Promise((r) => setTimeout(r, 30));
       }
-      t = at;
-      place(0);
-      draw();
     },
     seek(to, now = false) {
       goal = to;
-      if (now || still) {
+      // Between the last two scenes there is no road, only a cut behind the about page.
+      if (now || still || to > CUT !== t > CUT) {
         t = to;
         place(0);
         if (!raf) {
@@ -553,6 +624,14 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     },
     steer(x) {
       keys = x;
+    },
+    plot(next) {
+      const some = graph.plot(next, time, still || !raf);
+      if (!raf) {
+        place(0);
+        draw();
+      }
+      return some;
     },
     hush(on) {
       hushed = on;
@@ -571,6 +650,7 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
       draw();
     },
     dispose() {
+      closed = true;
       cancelAnimationFrame(raf);
       raf = 0;
       watch.disconnect();
@@ -581,6 +661,7 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
         }
       });
       glow.dispose();
+      graph.dispose();
       reflections?.dispose();
       pmrem.dispose();
       key.shadow.map?.dispose();
