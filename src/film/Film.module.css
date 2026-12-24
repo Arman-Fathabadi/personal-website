@@ -1,0 +1,335 @@
+.film {
+  position: relative;
+}
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  opacity: 0;
+  transition: opacity 500ms;
+}
+
+.ready .canvas {
+  opacity: 1;
+}
+
+.top {
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem var(--gutter);
+  color: var(--fg);
+}
+
+.name {
+  white-space: nowrap;
+  padding: 0.75rem 0;
+  font-weight: 700;
+}
+
+.top nav {
+  display: flex;
+  margin-right: -0.75rem;
+}
+
+.top nav a {
+  padding: 0.75rem;
+}
+
+/* Without 3D the header can't follow the light, so it stays with the opening. */
+.ready .top {
+  position: fixed;
+}
+
+/* The header takes the text colour of the scene behind it. */
+.top[data-at='1'] {
+  --fg: var(--salt);
+}
+
+.film:has([data-at='end']) .pause {
+  display: none;
+}
+
+.top[data-at='end'] {
+  --fg: var(--dusk);
+}
+
+.pause {
+  position: fixed;
+  z-index: 10;
+  right: calc(var(--gutter) - 0.75rem);
+  bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.75rem;
+  color: var(--salt);
+}
+
+.name:hover,
+.top nav a:hover,
+.pause:hover,
+.link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+/* Each stop is a tall stretch of page whose content stays pinned while the camera travels. */
+.stop {
+  position: relative;
+}
+
+.opening {
+  --fg: var(--dusk);
+  height: 280vh;
+  height: 280lvh;
+}
+
+.chase {
+  --fg: var(--salt);
+  height: 170vh;
+  height: 170lvh;
+  /* Sideways swipes steer; up and down still scrolls. */
+  touch-action: pan-y;
+}
+
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  color: var(--fg);
+}
+
+.still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ready .still {
+  visibility: hidden;
+}
+
+/* The picture holds still until 3D takes over, then text fades with the camera's moves. */
+.ready .words {
+  opacity: var(--show, 1);
+}
+
+.words {
+  position: absolute;
+  isolation: isolate;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(0.75rem, 2vh, 1.25rem);
+  padding: max(5.25rem, 11vh) var(--gutter) max(1.5rem, 5vh);
+}
+
+.opening .words {
+  justify-content: flex-start;
+}
+
+.chase .words {
+  justify-content: flex-end;
+}
+
+.chase .words::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(rgb(7 11 38 / 0.8), rgb(7 11 38 / 0) 7rem),
+    linear-gradient(75deg, rgb(7 11 38 / 0.88) 12%, rgb(7 11 38 / 0) 58%);
+}
+
+.lede {
+  max-width: 17ch;
+  font-family: var(--font-anybody), sans-serif;
+  font-size: min(clamp(1.75rem, 1rem + 2.3vw, 3.25rem), 6.4vh);
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.title {
+  font-family: var(--font-anybody), sans-serif;
+  font-size: min(clamp(2.25rem, 1rem + 3.7vw, 5rem), 14vh);
+  font-weight: 850;
+  font-stretch: 150%;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.body {
+  max-width: 34rem;
+  text-wrap: pretty;
+}
+
+.quiet {
+  color: color-mix(in srgb, var(--fg) 82%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 0.375rem;
+  background: var(--ember);
+  color: var(--salt);
+  font-weight: 700;
+}
+
+.button:hover {
+  background: var(--ember-deep);
+}
+
+.chase .button {
+  background: var(--salt);
+  color: var(--dusk);
+}
+
+.chase .button:hover {
+  background: #fff;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 700;
+}
+
+.next {
+  position: relative;
+  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
+  background: var(--salt);
+  color: var(--dusk);
+}
+
+.next h2 {
+  max-width: 20ch;
+  font-family: var(--font-anybody), sans-serif;
+  font-size: clamp(1.75rem, 1rem + 2.3vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.next p {
+  max-width: 38rem;
+  margin-top: 1.25rem;
+}
+
+/* Phones: the letters fill the sky, so the words sit on the dark road instead. */
+@media (max-aspect-ratio: 9/10) {
+  .opening .words {
+    --fg: var(--salt);
+    justify-content: flex-end;
+    color: var(--fg);
+  }
+
+  .opening .words::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 45% 0 0;
+    background: linear-gradient(to top, rgb(42 7 25 / 0.92) 45%, rgb(42 7 25 / 0));
+  }
+
+  .opening .button {
+    background: var(--salt);
+    color: var(--dusk);
+  }
+
+  .chase .words::before {
+    background:
+      linear-gradient(rgb(7 11 38 / 0.8), rgb(7 11 38 / 0) 7rem),
+      linear-gradient(to top, rgb(7 11 38 / 0.9) 30%, rgb(7 11 38 / 0) 65%);
+  }
+}
+
+@media (max-width: 40rem) {
+  .roomy {
+    display: none;
+  }
+
+  /* Icon only, level with the buttons. */
+  .pause {
+    bottom: max(1.6rem, 5vh);
+  }
+
+  .pauseLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .top nav a {
+    padding-inline: 0.5rem;
+  }
+
+  .top nav {
+    margin-right: -0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    transition: none;
+  }
+}
+
+/* Steering only exists once the 3D runs, and the hint matches the way you point. */
+.steer,
+.touch {
+  display: none;
+}
+
+.ready .steer {
+  display: block;
+}
+
+@media (hover: none) {
+  .mouse {
+    display: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ready .steer {
+    display: none;
+  }
+}

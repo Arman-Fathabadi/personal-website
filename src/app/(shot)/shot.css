@@ -1,0 +1,44 @@
+/* "One shot". Colours named for the light they come from. */
+.shot {
+  --dusk: #2a0719; /* text on the sunset */
+  --salt: #fff3de; /* text on dark scenes, light surfaces */
+  --midnight: #070b26;
+  --ember: #8f1038; /* the letters, primary buttons */
+  --ember-deep: #6b0a2b;
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --fg: var(--dusk);
+  --bg: var(--salt);
+
+  color: var(--fg);
+  background: var(--midnight);
+  font-family: var(--font-atkinson), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.shot ::selection {
+  background: var(--ember);
+  color: var(--salt);
+}
+
+/* Two rings, one light and one dark, so focus shows on every sky. */
+.shot :focus-visible {
+  outline: 3px solid var(--salt);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--dusk);
+}
+
+.shot .skip {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: var(--gutter);
+  padding: 0.75rem 1rem;
+  background: var(--dusk);
+  color: var(--salt);
+  transform: translateY(-120%);
+}
+
+.shot .skip:focus {
+  transform: none;
+}
