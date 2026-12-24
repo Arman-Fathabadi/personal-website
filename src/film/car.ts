@@ -31,9 +31,9 @@ const BODY: Key[] = [
   [-2.3, 0.4, 0.34, 0.51],
   [-2.26, 0.66, 0.27, 0.55],
   [-2.15, 0.84, 0.23, 0.6],
-  [-1.85, 0.93, 0.2, 0.67],
-  [-1.36, 0.98, 0.2, 0.75],
-  [-0.8, 0.95, 0.2, 0.83],
+  [-1.85, 0.93, 0.2, 0.685],
+  [-1.36, 0.98, 0.2, 0.785],
+  [-0.8, 0.95, 0.2, 0.84],
   [0, 0.93, 0.2, 0.87],
   [0.7, 0.96, 0.2, 0.9],
   [1.36, 1.02, 0.2, 0.92],
@@ -105,7 +105,7 @@ function bodyGeometry() {
         let y = waist + power(Math.sin(a), e) * (up ? hi - waist : waist - lo);
         if (up) {
           const side = bump(Math.abs(x), w * 0.76, 0.17);
-          y += side * (0.1 * bump(z, -WHEEL_Z, 0.5) + 0.075 * bump(z, WHEEL_Z, 0.62));
+          y += side * (0.115 * bump(z, -WHEEL_Z, 0.55) + 0.075 * bump(z, WHEEL_Z, 0.62));
         }
         // Tuck the waist in between the wheels so the flanks catch the light.
         const tuck = 1 - 0.07 * bump(z, -0.05, 0.75) * bump(y, 0.48, 0.16);
@@ -274,7 +274,7 @@ export function buildCar(livery: Livery, options: { wing?: boolean; lightbar?: b
   add(shared.body, paint).receiveShadow = true;
   add(shared.cabin, canopy);
   // Fills the hollow shell so you can't see through the arches.
-  add(new BoxGeometry(1.24, 0.36, 4.1), rubber, 0, 0.42, 0).castShadow = false;
+  add(new BoxGeometry(1.24, 0.36, 3.7), rubber, 0, 0.42, 0).castShadow = false;
 
   if (options.wing) {
     const blade = new RoundedBoxGeometry(1.66, 0.03, 0.27, 2, 0.014);
@@ -288,10 +288,10 @@ export function buildCar(livery: Livery, options: { wing?: boolean; lightbar?: b
   const wheels: Object3D[] = [];
   const steer: Object3D[] = [];
   // Upper half only, so nothing hangs below the sills.
-  const well = new CylinderGeometry(ARCH_R + 0.01, ARCH_R + 0.01, 0.22, 32, 1, false, 0, Math.PI).rotateZ(Math.PI / 2);
+  const well = new CylinderGeometry(ARCH_R + 0.004, ARCH_R + 0.004, 0.2, 32, 1, false, 0, Math.PI).rotateZ(Math.PI / 2);
   for (const z of [-WHEEL_Z, WHEEL_Z]) {
     for (const side of [-1, 1]) {
-      const wall = add(well, liner, side * 0.79, WHEEL_R, z);
+      const wall = add(well, liner, side * (z > 0 ? 0.82 : 0.75), WHEEL_R, z);
       wall.castShadow = false;
       const pivot = new Group();
       pivot.position.set(side * (z > 0 ? 0.87 : 0.84), WHEEL_R, z);

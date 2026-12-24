@@ -522,10 +522,14 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     async warm() {
       await renderer.compileAsync(scene, camera);
       const at = t;
-      for (const stop of [0, 0.5, 1]) {
+      const gl = renderer.getContext();
+      const pixel = new Uint8Array(4);
+      for (const stop of [0, 0.35, 0.55, 0.8, 1]) {
         t = stop;
         place(0);
         draw();
+        // Reading a pixel back makes the graphics chip finish its preparation now, not mid-scroll.
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
         await new Promise((r) => setTimeout(r));
       }
       t = at;
