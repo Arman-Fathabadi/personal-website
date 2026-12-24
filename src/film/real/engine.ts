@@ -316,7 +316,7 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
       detail /= 0.85;
       tuning = false;
       resize();
-    } else if (pace > 1 / 46 && detail > 0.55) {
+    } else if (pace > 1 / 46 && detail > 0.75) {
       before = pace;
       detail *= 0.85;
       resize();
