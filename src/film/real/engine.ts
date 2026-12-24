@@ -51,7 +51,7 @@ function guess(): Quality {
 /** The FatalChase shot: a police chase down a wet city street at night. */
 export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptions = {}): Promise<Chase> {
   const quality = options.quality ?? guess();
-  const level = LEVELS[quality];
+  const level = { ...LEVELS[quality], ...JSON.parse(new URLSearchParams(location.search).get('tune') ?? '{}') } as (typeof LEVELS)[Quality];
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: options.webgl, powerPreference: 'high-performance' });
   const textures = new TextureLoader();
   const load = async (name: string) => {
@@ -273,7 +273,10 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
   let last = 0;
   let hushed = false;
   let pace = 0;
-  let frames = 0;
+  let before = 0;
+  let warm = false;
+  let tuning = true;
+  const recent: number[] = [];
   let closed = false;
   const watch = new ResizeObserver(() => {
     resize();
@@ -295,14 +298,29 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
     const raw = last ? (now - last) / 1000 : 0;
     last = now;
     advance(Math.min(raw || 1 / 60, 0.05));
-    if (!raw || raw > 1) return;
-    pace = pace ? lerp(pace, raw, 0.05) : raw;
-    // Late frames cost sharpness first; the picture itself stays the same.
-    if (++frames > 80 && pace > 1 / 46 && detail > 0.55) {
-      detail *= 0.85;
-      frames = 0;
-      resize();
+    // Long gaps are the page loading or a hidden tab, not a slow picture.
+    if (!raw || raw > 0.25) return;
+    recent.push(raw);
+    if (recent.length < 90) return;
+    pace = recent.sort((x, y) => x - y)[45];
+    recent.length = 0;
+    // The first stretch includes the browser preparing shaders.
+    if (!warm) {
+      warm = true;
+      return;
     }
+    // Trade sharpness for smoothness, but only where that turns out to help: some browsers
+    // simply run animation at half speed, and a blurrier picture wouldn't change that.
+    if (!tuning) return;
+    if (before && pace > before * 0.88) {
+      detail /= 0.85;
+      tuning = false;
+      resize();
+    } else if (pace > 1 / 46 && detail > 0.55) {
+      before = pace;
+      detail *= 0.85;
+      resize();
+    } else before = 0;
   };
 
   if (options.still) speed = 0;
