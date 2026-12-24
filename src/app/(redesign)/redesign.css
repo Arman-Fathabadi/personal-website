@@ -1,0 +1,46 @@
+body:has(.redesign) {
+  background: var(--haze);
+}
+
+.redesign {
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--ink);
+  font-family: var(--font-atkinson), sans-serif;
+  font-size: var(--step-0);
+  line-height: 1.55;
+}
+
+.redesign ::selection {
+  background: var(--cobalt);
+  color: var(--headlight);
+}
+
+.redesign :focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: 0;
+  z-index: 20;
+  padding: 0.75rem 1rem;
+  background: var(--ink);
+  color: var(--headlight);
+  transform: translateY(-110%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.heading {
+  font-family: var(--font-anybody), sans-serif;
+  font-weight: 750;
+  font-stretch: var(--width-heading);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}

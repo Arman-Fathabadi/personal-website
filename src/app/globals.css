@@ -1,3 +1,5 @@
+@import '../styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -15,18 +17,24 @@
   }
 
   body {
-    @apply bg-navy text-slate font-sans antialiased leading-relaxed;
+    @apply antialiased leading-relaxed;
   }
-  
-  h1, h2, h3, h4, h5, h6 {
+
+  /* Styles for the site as it is today. :where() keeps specificity at element
+     level so utilities still win. Delete with .current-site once the redesign lands. */
+  body:has(.current-site) {
+    @apply bg-navy text-slate;
+  }
+
+  :where(.current-site) :is(h1, h2, h3, h4, h5, h6) {
     @apply text-lightest-slate font-semibold;
   }
 
-  a {
+  :where(.current-site) a {
     @apply text-green inline-block relative cursor-pointer decoration-auto transition-colors duration-200 hover:text-green/80;
   }
 
-  p {
+  :where(.current-site) p {
     @apply text-slate;
   }
 }
@@ -37,30 +45,17 @@
   }
 }
 
-html {
+html:has(.current-site) {
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: var(--color-light-slate) var(--color-navy);
 }
 
-::-webkit-scrollbar {
-  width: 12px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--color-navy);
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: var(--color-light-slate);
-  border: 3px solid var(--color-navy);
-  border-radius: 10px;
-}
-
-::selection {
+.current-site ::selection {
   background-color: var(--color-lightest-navy);
   color: var(--color-lightest-slate);
 }
+
 /* Fix for anchor link scroll position */
 section[id] {
   scroll-margin-top: 100px;
