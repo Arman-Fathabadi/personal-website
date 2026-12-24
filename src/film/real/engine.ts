@@ -19,8 +19,8 @@ const { clamp, damp, degToRad, lerp, smoothstep } = MathUtils;
 
 export type Quality = 'high' | 'middle' | 'low';
 const LEVELS = {
-  high: { pixels: 2.6e6, mirror: 0.5, taps: 7, samples: 4, blurSteps: 12, depth: true, rain: 2600, spray: 46, cops: 3, shadow: 1024 },
-  middle: { pixels: 1.7e6, mirror: 0.4, taps: 5, samples: 4, blurSteps: 9, depth: false, rain: 1500, spray: 30, cops: 3, shadow: 1024 },
+  high: { pixels: 1.8e6, mirror: 0.5, taps: 7, samples: 4, blurSteps: 12, depth: true, rain: 2600, spray: 46, cops: 3, shadow: 1024 },
+  middle: { pixels: 1.4e6, mirror: 0.4, taps: 5, samples: 4, blurSteps: 9, depth: false, rain: 1500, spray: 30, cops: 3, shadow: 1024 },
   low: { pixels: 0.95e6, mirror: 0.3, taps: 3, samples: 4, blurSteps: 0, depth: false, rain: 700, spray: 16, cops: 2, shadow: 512 },
 };
 
@@ -51,7 +51,7 @@ function guess(): Quality {
 /** The FatalChase shot: a police chase down a wet city street at night. */
 export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptions = {}): Promise<Chase> {
   const quality = options.quality ?? guess();
-  const level = { ...LEVELS[quality], ...JSON.parse(new URLSearchParams(location.search).get('tune') ?? '{}') } as (typeof LEVELS)[Quality];
+  const level = LEVELS[quality];
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: options.webgl, powerPreference: 'high-performance' });
   const textures = new TextureLoader();
   const load = async (name: string) => {
@@ -117,7 +117,7 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
   });
 
   // The lead police car lights up the hero from behind and throws its shadow down the road.
-  const chaseLight = new SpotLight('#dbe6ff', 650, 60, 0.42, 0.65, 1.7);
+  const chaseLight = new SpotLight('#dbe6ff', 360, 60, 0.42, 0.65, 1.7);
   chaseLight.castShadow = true;
   chaseLight.shadow.mapSize.setScalar(level.shadow);
   chaseLight.shadow.camera.near = 1.5;
