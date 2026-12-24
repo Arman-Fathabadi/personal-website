@@ -1,4 +1,5 @@
 export const site = {
+  url: 'https://arman-fathabadi.web.app',
   email: 'arman.fathabadi01@gmail.com',
   github: 'https://github.com/Arman-Fathabadi',
   linkedin: 'https://www.linkedin.com/in/arman-fathabadi/',

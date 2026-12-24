@@ -1,62 +1,110 @@
-@import '../styles/tokens.css';
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@layer base {
-  :root {
-    --color-navy: #0a192f;
-    --color-light-navy: #112240;
-    --color-lightest-navy: #233554;
-    --color-slate: #8892b0;
-    --color-light-slate: #a8b2d1;
-    --color-lightest-slate: #ccd6f6;
-    --color-white: #e6f1ff;
-    --color-green: #64ffda;
-  }
-
-  body {
-    @apply antialiased leading-relaxed;
-  }
-
-  /* Styles for the site as it is today. :where() keeps specificity at element
-     level so utilities still win. Delete with .current-site once the redesign lands. */
-  body:has(.current-site) {
-    @apply bg-navy text-slate;
-  }
-
-  :where(.current-site) :is(h1, h2, h3, h4, h5, h6) {
-    @apply text-lightest-slate font-semibold;
-  }
-
-  :where(.current-site) a {
-    @apply text-green inline-block relative cursor-pointer decoration-auto transition-colors duration-200 hover:text-green/80;
-  }
-
-  :where(.current-site) p {
-    @apply text-slate;
-  }
+/* "One shot". Colours are named for the light they come from. */
+:root {
+  --dusk: #2a0719; /* text on sunset, amber and salt */
+  --salt: #fff3de; /* text on dark scenes, light surfaces */
+  --ember: #8f1038; /* the letters, primary buttons, the experience page */
+  --ember-deep: #6b0a2b;
+  --amber: #ffbe59; /* the about page, matched to the photo's background */
+  --midnight: #070b26; /* FatalChase */
+  --reef: #04262e; /* Scientific Calculator */
+  --morning: #cde9f2; /* PrepTime */
+  --ink: #0b2f42; /* text on morning */
+  --noon: #0b3aa6; /* Budget Wizer */
+  --stop: #b3122c; /* error messages, nothing else */
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
 }
 
-@layer utilities {
-  .text-shadow-sm {
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-html:has(.current-site) {
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-light-slate) var(--color-navy);
+* {
+  margin: 0;
 }
 
-.current-site ::selection {
-  background-color: var(--color-lightest-navy);
-  color: var(--color-lightest-slate);
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-/* Fix for anchor link scroll position */
-section[id] {
-  scroll-margin-top: 100px;
+body {
+  background: var(--midnight);
+  color: var(--dusk);
+  font-family: var(--font-atkinson), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+dd {
+  margin: 0;
+}
+
+img,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--ember);
+  color: var(--salt);
+}
+
+/* Two rings, one light and one dark, so focus shows on every sky. */
+:focus-visible {
+  outline: 3px solid var(--salt);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--dusk);
+}
+
+.skip {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: var(--gutter);
+  padding: 0.75rem 1rem;
+  background: var(--dusk);
+  color: var(--salt);
+  transform: translateY(-120%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -36,6 +36,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
   const engine = useRef<Engine | null>(null);
   const waiting = useRef<Graph | null>(null);
   const [ready, setReady] = useState(false);
+  const [flat, setFlat] = useState(false);
   const [paused, setPaused] = useState(false);
   const [moves, setMoves] = useState(false);
 
@@ -73,8 +74,9 @@ export default function Film({ children }: { children: React.ReactNode }) {
     const words = (t: number) => {
       for (const s of stops) {
         // Words leave with the camera, or before they would scroll up into the header.
+        const leaving = s.firstElementChild!.getBoundingClientRect().top < 0;
         const top = s.querySelector('h1, h2')!.getBoundingClientRect().top;
-        const clear = Math.min(1, Math.max(0, (top - 60) / 50));
+        const clear = leaving ? Math.min(1, Math.max(0, (top - 60) / 50)) : 1;
         s.style.setProperty('--show', (near(t, value(s)) * clear).toFixed(3));
       }
       // The header is see-through over a scene and solid over a page, so text never runs into it.
@@ -109,7 +111,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
         if (gone) return made.dispose();
         film = made;
       } catch {
-        return; // No 3D here: the still pictures stay.
+        return setFlat(true); // No 3D here: the still pictures stay.
       }
       engine.current = film;
       if (waiting.current) film.plot(waiting.current);
@@ -178,7 +180,10 @@ export default function Film({ children }: { children: React.ReactNode }) {
 
   return (
     <FilmContext.Provider value={controls}>
-      <div ref={root} className={`${styles.film} ${ready ? styles.ready : ''}`}>
+      <div ref={root} className={`${styles.film} ${ready ? styles.ready : ''} ${flat ? styles.flat : ''}`}>
+        <noscript>
+          <style>{`.${styles.stop} { height: 100vh !important }`}</style>
+        </noscript>
         <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
         {children}
         {moves && (

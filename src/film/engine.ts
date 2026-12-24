@@ -394,7 +394,10 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     scene.environmentIntensity = look.fill;
 
     // Car
-    const steerTo = clamp(keys || pointer.sx, -1, 1) * 3.1 * chase;
+    // Ahead of the car the camera looks back at it, which swaps left and right on screen.
+    const pose = samplePose(tall, t, eye, aim);
+    const facing = clamp((eye.z - aim.z) / 4, -1, 1);
+    const steerTo = clamp(keys || pointer.sx, -1, 1) * 3.1 * chase * facing;
     const before = laneX;
     laneX = dt ? damp(laneX, steerTo, 3.2, dt) : steerTo;
     const side = dt ? (laneX - before) / dt : 0;
@@ -456,11 +459,10 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     sirenBlue.intensity = cops[1].blue.value * 70;
 
     // Camera
-    const pose = samplePose(tall, t, eye, aim);
     const calm = still ? 0 : 1;
-    eye.x += pointer.sx * 0.5 * (1 - chase * 0.6) * calm + laneX * 0.35 * chase;
+    eye.x += pointer.sx * 0.5 * (1 - chase * 0.6) * calm * facing + laneX * 0.35 * chase;
     eye.y = Math.max(0.45, eye.y - pointer.sy * 0.28 * calm);
-    aim.x += pointer.sx * 0.5 * calm + laneX * 0.55 * chase;
+    aim.x += pointer.sx * 0.5 * calm * facing + laneX * 0.55 * chase;
     // Away from the chase the camera floats a little, so a resting scene still feels filmed.
     const drift = (1 - chase) * smoothstep(t, 1.2, 1.9) * calm;
     eye.x += Math.sin(time * 0.23) * 0.35 * drift;
@@ -468,9 +470,11 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     const shake = chase * calm * 0.012;
     camera.position.set(eye.x + Math.sin(time * 31) * shake, eye.y + Math.sin(time * 37) * shake, eye.z + z);
     camera.lookAt(aim.x, aim.y, aim.z + z);
-    camera.fov = pose.fov;
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
+    // The shots are framed for 16:10 and 1:2. Narrower screens see more above and below, not less at the sides.
+    const narrower = Math.max(1, ((tall ? 0.5 : 1.58) * h) / w);
+    camera.fov = 2 * MathUtils.radToDeg(Math.atan(Math.tan(degToRad(pose.fov / 2)) * narrower));
     camera.setViewOffset(w, h, -pose.shiftX * w, pose.shiftY * h, w, h);
     camera.updateProjectionMatrix();
 
@@ -515,7 +519,11 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     }
   };
 
-  const draw = () => renderer.render(scene, camera);
+  // Drawing before the shaders are ready would freeze the page while they compile.
+  let compiled = false;
+  const draw = () => {
+    if (compiled) renderer.render(scene, camera);
+  };
 
   const resize = () => {
     const w = canvas.clientWidth || 1;
@@ -588,7 +596,8 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
       return t;
     },
     async warm(positions) {
-      await renderer.compileAsync(scene, camera);
+      if (!compiled) await renderer.compileAsync(scene, camera);
+      compiled = true;
       const gl = renderer.getContext();
       const pixel = new Uint8Array(4);
       for (const stop of positions) {

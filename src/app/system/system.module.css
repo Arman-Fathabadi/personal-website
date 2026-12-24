@@ -1,0 +1,114 @@
+.main {
+  padding: clamp(7rem, 14vw, 11rem) var(--gutter) clamp(4rem, 8vw, 7rem);
+  background: #fff;
+}
+
+.main > h2 {
+  margin-top: clamp(4rem, 8vw, 7rem);
+}
+
+.lead {
+  max-width: 34rem;
+  margin-top: 1.5rem;
+}
+
+.colors,
+.scenes {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.colors {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 60rem) {
+  .colors {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .scenes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.colors li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 10rem;
+  padding: 1rem;
+  line-height: 1.35;
+}
+
+/* Salt and morning are close to the page's white. */
+.colors li:nth-child(2) {
+  outline: 2px solid var(--dusk);
+  outline-offset: -2px;
+}
+
+.scenes img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.5rem;
+}
+
+.type {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: 1.5rem;
+}
+
+.type dt {
+  margin-bottom: 0.5rem;
+}
+
+.text,
+.note {
+  max-width: 40rem;
+}
+
+.note {
+  margin-top: 1rem;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.buttons > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 2rem;
+}
+
+.light {
+  --button: var(--ember);
+  --button-over: var(--ember-deep);
+  --button-text: var(--salt);
+
+  background: var(--amber);
+}
+
+.dark {
+  --button: var(--salt);
+  --button-over: #fff;
+  --button-text: var(--dusk);
+
+  background: var(--midnight);
+  color: var(--salt);
+}
+
+.rules {
+  max-width: 44rem;
+  margin-top: 1.5rem;
+}
+
+.rules li + li {
+  margin-top: 0.75rem;
+}

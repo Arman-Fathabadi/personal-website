@@ -1,89 +1,112 @@
-export interface Project {
+/** The four projects in the order the road passes them. */
+export type Project = {
   slug: string;
-  title: string;
-  timeline: string;
-  shortDescription: string[];
-  techStack: string[];
-  githubLink: string;
-  demoLink?: string;
-  demoType?: 'Live Demo' | 'Watch Demo' | 'App Store';
-  videoDemo?: string;
-  image: string;
-  story: string;
-  challenge: string;
-  opportunity: string;
-  features: string[];
-}
+  name: string;
+  /** Which scene of the film belongs to it. */
+  stop: 1 | 2 | 3 | 4;
+  kind: string;
+  when: string;
+  /** Shown with its scene on the home page. */
+  summary: string;
+  /** For search results and shared links. */
+  about: string;
+  source: string;
+  demo?: string;
+  built: string[];
+  why: string;
+  hard: string;
+  learned: string;
+  tech: string[];
+};
 
 export const projects: Project[] = [
   {
-    slug: "budget-wizer",
-    title: "Budget Wizer: Full-Stack Financial Suite",
-    timeline: "Mar. 2026 – Present",
-    shortDescription: [
-      "Used React Native and Firebase NoSQL to sync multi-user expense data, achieving sub-second latency across devices.",
-      "Built a Python CSV parser with strict validation rules, reducing manual data entry by 80%.",
-      "Developed a SQL-backed transaction categorization engine, cutting manual budgeting time by 30%."
+    slug: 'fatal-chase',
+    name: 'FatalChase',
+    stop: 1,
+    kind: 'A 3D survival driving game',
+    when: 'February to April 2026',
+    summary:
+      'A 3D driving game where the police hunt you down and you try to stay alive. I built it in Unity 6 with C#, from the chase AI to the car physics.',
+    about:
+      'A Unity 6 driving game with police cars that chase you, physics-based handling and spatial audio. How it was built, what was hard and the source code.',
+    source: 'https://github.com/Arman-Fathabadi/FatalChase',
+    built: [
+      'Police cars that chase you and react to how you drive.',
+      'Physics-based car handling with boost and collisions you can feel.',
+      'The full game loop in C#, with timed objectives.',
+      'Spatial audio, and a first version that runs on Windows and macOS.',
     ],
-    techStack: ["React Native", "Firebase", "Python", "SQL"],
-    githubLink: "https://github.com/Arman-Fathabadi/Budget-wizer",
-    image: "/images/projects/budget-wizer.png",
-    story: "Budget Wizer was born from a personal need to track expenses across different platforms seamlessly. My family needed a way to sync budget data without the lag associated with traditional spreadsheets.",
-    challenge: "The primary technical hurdle was maintaining data consistency in a multi-user environment. Implementing optimistic UI updates with Firebase listeners was critical to achieve the 'sub-second' feel the users demanded.",
-    opportunity: "This project allowed me to dive deep into NoSQL architecture and cross-platform mobile development using React Native, specifically focusing on complex state management for real-time applications.",
-    features: ["Real-time Multi-user Sync", "Automated CSV Imports", "Categorization Engine", "Custom Analytics Dashboard"]
+    why: 'I made FatalChase as a student at the Metropolitan Game Studio. I wanted a game about the feeling of speed and the tension of being followed.',
+    hard: 'The police had to be fast enough to scare you and slow enough to escape, even when you boost. I steer the police cars with a PID controller, which keeps correcting the gap between where a car is heading and where it should be.',
+    learned: 'How to structure a larger C# project in Unity, keep many game states in order, and make 3D physics run well on mid-range computers.',
+    tech: ['Unity 6', 'C#', '3D physics'],
   },
   {
-    slug: "fatal-chase",
-    title: "FatalChase: 3D Survival Driving Game",
-    timeline: "Feb. 2026 – Apr. 2026",
-    shortDescription: [
-      "Built a Unity 6 3D survival driving game with reactive AI pursuit, boost mechanics, and real-time physics.",
-      "Designed the full C# gameplay loop including chase AI, timed objectives, and collision feedback systems.",
-      "Integrated physics-based vehicle handling with spatial audio, shipping a cross-platform MVP for Windows and macOS."
+    slug: 'scientific-calculator',
+    name: 'Scientific Calculator',
+    stop: 2,
+    kind: 'A graphing calculator in Java',
+    when: 'January to February 2026',
+    summary:
+      'Type a function of x and y, and the ground takes its shape. My Java version reads functions the same way and avoids rounding errors.',
+    about:
+      'A Java graphing calculator with its own expression parser and a BigDecimal math engine that avoids rounding errors. Try it live or read how it was built.',
+    source: 'https://github.com/Arman-Fathabadi/Scientific-Calculator',
+    demo: 'https://scientific-calculator-one-ebon.vercel.app',
+    built: [
+      'A math engine on BigDecimal, so long calculations don’t pick up rounding errors.',
+      'A parser for nested expressions, built on the shunting-yard algorithm.',
+      'More than 50 unit-tested edge cases.',
+      'Graphs drawn with Graphics2D, with a grid that adapts as you zoom.',
     ],
-    techStack: ["Unity 6", "C#", "3D Physics"],
-    githubLink: "https://github.com/Arman-Fathabadi/FatalChase",
-    image: "/images/projects/fatal-chase.png",
-    story: "As a student at the Metropolitan Game Studio, I wanted to create a game that focused on the visceral feeling of speed and the tension of pursuit. FatalChase is the result of exploring advanced Unity physics.",
-    challenge: "Balancing the AI pursuit speed against the player's boost mechanics without making the game unfair was the most difficult design challenge. I used a PID-controlled steering system for the AI cars.",
-    opportunity: "Working on FatalChase gave me hands-on experience with C# system architecture in Unity, specifically managing complex game states and optimizing 3D physics for mid-tier hardware.",
-    features: ["Reactive AI Pursuit System", "Physics-based Car Controller", "Dynamic Collision Feedback", "Spatial Audio Integration"]
+    why: 'In my calculus courses, ordinary calculators lost precision on long calculations. I wanted one that puts accuracy first.',
+    hard: 'The parser has to get deeply nested brackets and the order of operations right, and still be fast enough to redraw a graph while you change it.',
+    learned: 'Data structures and algorithms in practice, and how to draw an interface from scratch with Java’s Graphics2D.',
+    tech: ['Java', 'Graphics2D', 'Algorithms'],
   },
   {
-    slug: "scientific-calculator",
-    title: "Scientific Calculator: Java Graphing Suite",
-    timeline: "Jan. 2026 – Feb. 2026",
-    shortDescription: [
-      "Engineered a BigDecimal math engine eliminating floating-point drift across complex trigonometric operations.",
-      "Built a Graphics2D graphing module with zoom-adaptive coordinate mapping for real-time function scaling.",
-      "Implemented a Shunting-yard expression parser handling 50+ unit-tested edge cases across nested logic."
+    slug: 'preptime',
+    name: 'PrepTime',
+    stop: 3,
+    kind: 'A study planner that writes your schedule',
+    when: 'December 2025 to now',
+    summary:
+      'PrepTime turns a student’s tasks and deadlines into a weekly plan. An AI service in Python writes the schedule, and a Next.js calendar shows it.',
+    about:
+      'A study planner that turns tasks and deadlines into a weekly schedule, built with Next.js, FastAPI and a Hugging Face model. How it was built and the source code.',
+    source: 'https://github.com/Arman-Fathabadi/Preptime-updated',
+    built: [
+      'A schedule generator that orders tasks by priority and deadline.',
+      'A calendar that stays quick with more than 50 tasks on it.',
+      'A FastAPI service that runs a Hugging Face model in the background.',
+      'A Pomodoro timer that keeps its place when you reload the page.',
     ],
-    techStack: ["Java", "Graphics2D", "Algorithms"],
-    githubLink: "https://github.com/Arman-Fathabadi/Scientific-Calculator",
-    demoLink: "https://scientific-calculator-one-ebon.vercel.app",
-    demoType: "Live Demo",
-    image: "/images/projects/scientific-calculator.png",
-    story: "Dissatisfied with the precision of standard floating-point calculators in my advanced calculus courses, I decided to build a tool that prioritized absolute accuracy using Java's BigDecimal.",
-    challenge: "Developing a robust expression parser that could handle deeply nested parentheses and operator precedence (Shunting-yard algorithm) while being efficient enough for real-time graphing.",
-    opportunity: "This project significantly sharpened my understanding of data structures and algorithms, as well as low-level UI rendering using Java's Graphics2D library.",
-    features: ["High-Precision Math Engine", "Dynamic Function Graphing", "Advanced Expression Parsing", "Zoom-Adaptive Grid"]
+    why: 'Students lose time deciding what to work on next. PrepTime makes that plan for them and keeps it in one place with their tasks and timer.',
+    hard: 'The schedule arrives from a separate Python service while the calendar keeps changing. The two had to stay in step without redrawing the whole page each time.',
+    learned: 'How to lead the architecture of a project, use the Next.js App Router well, and run a Python service in a serverless setup.',
+    tech: ['Next.js', 'TypeScript', 'Zustand', 'FastAPI', 'Hugging Face'],
   },
   {
-    slug: "preptime",
-    title: "PrepTime: AI-Driven Schedule Generation",
-    timeline: "Dec. 2025 – Present",
-    shortDescription: [
-      "Architected a Next.js 14 and Zustand calendar interface, optimizing rendering across 50+ concurrent tasks.",
-      "Built a FastAPI and Hugging Face inference pipeline deployed on Vercel for async schedule generation.",
-      "Fixed TypeScript hydration errors, ensuring millisecond-accurate Pomodoro session tracking and data persistence."
+    slug: 'budget-wizer',
+    name: 'Budget Wizer',
+    stop: 4,
+    kind: 'A shared budget app',
+    when: 'March 2026 to now',
+    summary:
+      'My family needed one budget that everyone could update. The app syncs expenses between phones in under a second, imports CSV files and sorts each transaction into a category.',
+    about:
+      'A shared budget app for families, built with React Native, Firebase, Python and SQL. How it syncs in under a second, what was hard and the source code.',
+    source: 'https://github.com/Arman-Fathabadi/Budget-wizer',
+    built: [
+      'Expenses that sync between people in under a second, with React Native and Firebase.',
+      'A CSV importer in Python with strict checks, which cut typing in data by 80%.',
+      'A category engine on SQL, which cut time spent budgeting by 30%.',
+      'A dashboard that shows where the money goes.',
     ],
-    techStack: ["Next.js", "TypeScript", "FastAPI", "Zustand"],
-    githubLink: "https://github.com/Arman-Fathabadi/Preptime-updated",
-    image: "/images/projects/preptime.png",
-    story: "PrepTime is an all-in-one productivity tool designed to help students manage their time effectively using AI to automate the scheduling process based on priority and deadlines.",
-    challenge: "Integrating an asynchronous AI pipeline with a highly reactive calendar interface. Ensuring Zustand state stayed in sync with the FastAPI backend without frequent re-renders was the key focus.",
-    opportunity: "Leading the architecture of this project provided deep insights into Next.js App Router patterns and the deployment of microservices (FastAPI/Hugging Face) in a serverless environment.",
-    features: ["AI Schedule Generator", "Interactive Task Calendar", "Integrated Pomodoro Timer", "Task Priority Management"]
-  }
+    why: 'My family tracked expenses on different platforms, and the spreadsheets we shared were always behind. I wanted one budget that is up to date for everyone.',
+    hard: 'Several people can change the same budget at once. The app shows your change right away and then settles it with everyone else’s through Firebase listeners.',
+    learned: 'How to model data without fixed tables, build one app for iOS and Android with React Native, and manage state that changes in real time.',
+    tech: ['React Native', 'Firebase', 'Python', 'SQL'],
+  },
 ];
