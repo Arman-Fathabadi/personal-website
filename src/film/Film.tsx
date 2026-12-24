@@ -182,7 +182,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
     <FilmContext.Provider value={controls}>
       <div ref={root} className={`${styles.film} ${ready ? styles.ready : ''} ${flat ? styles.flat : ''}`}>
         <noscript>
-          <style>{`.${styles.stop} { height: 100vh !important }`}</style>
+          <style>{`.${styles.stop} { height: 100vh !important } .${styles.graphBox} { display: none }`}</style>
         </noscript>
         <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
         {children}

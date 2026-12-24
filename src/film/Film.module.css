@@ -293,14 +293,18 @@
   font-weight: 700;
 }
 
-/* The function visitors type. It only does something once the 3D runs. */
+/* The function visitors type. It appears once the 3D runs, in space kept free for it. */
 .graphBox {
-  display: none;
+  visibility: hidden;
   width: min(100%, 30rem);
 }
 
 .ready .graphBox {
-  display: block;
+  visibility: visible;
+}
+
+.flat .graphBox {
+  display: none;
 }
 
 .graphBox label {

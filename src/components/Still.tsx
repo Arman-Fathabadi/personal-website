@@ -5,6 +5,7 @@ export default function Still({ stop, eager, className = styles.still }: { stop:
   return (
     <picture>
       <source media="(max-aspect-ratio: 9/10)" srcSet={`/film/${stop}-tall.webp`} />
+      <source media="(max-aspect-ratio: 158/100)" srcSet={`/film/${stop}-square.webp`} />
       <img
         src={`/film/${stop}-wide.webp`}
         alt=""
