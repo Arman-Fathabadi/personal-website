@@ -38,6 +38,8 @@ const CITY_FROM = -95;
 const CITY_LENGTH = 300;
 /** Metres per second the city streams past while the chase is on screen. */
 const CRUISE = 34;
+/** Most pixels drawn per frame. Past this, large sharp screens drop below 60 frames a second. */
+const PIXELS = 2.6e6;
 
 /** Where the car is along the road at each moment of the film. */
 const DRIVE: [t: number, z: number][] = [[0, 0], [0.12, -6], [0.45, -56], [1, -185]];
@@ -70,6 +72,8 @@ export type Film = {
   hush(on: boolean): void;
   draw(): void;
   readonly t: number;
+  /** Prepares every scene so that none of them stutters the first time it appears. */
+  warm(): Promise<void>;
   dispose(): void;
 };
 
@@ -79,7 +83,8 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  let ratio = Math.min(window.devicePixelRatio, small ? 1.5 : 1.75);
+  /** Lowered step by step on graphics chips that can't keep up. */
+  let detail = 1;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(50, 1, 0.1, 1500);
@@ -448,6 +453,8 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   const resize = () => {
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
+    const sharp = Math.min(window.devicePixelRatio, small ? 1.6 : 2, Math.sqrt(PIXELS / (w * h)));
+    const ratio = sharp * detail;
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     glowHeight.value = h * ratio;
@@ -471,6 +478,8 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   let last = 0;
   let slow = 0;
   let frames = 0;
+  let before = 0;
+  let tuning = true;
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
     const raw = last ? (now - last) / 1000 : 1 / 60;
@@ -485,15 +494,23 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
     place(dt);
     draw();
     onFrame?.(t);
-    // Trade sharpness for smoothness on slower graphics chips.
+    // Trade sharpness for smoothness, but only where that turns out to help: some browsers
+    // simply run animation at half speed, and a blurrier picture wouldn't change that.
+    if (raw > 0.25 || !tuning) return;
     frames++;
-    if (frames > 20 && raw < 0.2) slow = lerp(slow, raw, 0.05);
-    if (frames > 80 && slow > 1 / 42 && ratio > 0.8) {
-      ratio = Math.max(0.8, ratio * 0.82);
-      frames = 0;
-      slow = 0;
+    if (frames > 15) slow = slow ? lerp(slow, raw, 0.06) : raw;
+    if (frames < 75) return;
+    const helped = !before || slow < before * 0.88;
+    if (!helped) {
+      detail = Math.min(1, detail / 0.8);
+      tuning = false;
       resize();
-    }
+    } else if (slow > 1 / 45 && detail > 0.5) {
+      before = slow;
+      detail *= 0.8;
+      resize();
+    } else before = 0;
+    frames = slow = 0;
   };
 
   resize();
@@ -501,6 +518,19 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   return {
     get t() {
       return t;
+    },
+    async warm() {
+      await renderer.compileAsync(scene, camera);
+      const at = t;
+      for (const stop of [0, 0.5, 1]) {
+        t = stop;
+        place(0);
+        draw();
+        await new Promise((r) => setTimeout(r));
+      }
+      t = at;
+      place(0);
+      draw();
     },
     seek(to, now = false) {
       goal = to;

@@ -47,8 +47,11 @@ export default function Film({ children }: { children: React.ReactNode }) {
     const words = (t: number) => {
       stops.forEach((s, i) => s.style.setProperty('--show', near(t, i).toFixed(3)));
       const at = Math.round(t);
-      const past = window.scrollY > (stops[stops.length - 1].offsetTop + stops[stops.length - 1].offsetHeight - 60);
-      header.dataset.at = past ? 'end' : String(at);
+      const last = stops[stops.length - 1];
+      const end = last.offsetTop + last.offsetHeight - window.scrollY;
+      header.dataset.at = end < 60 ? 'end' : String(at);
+      // The pause button would sit on the page below the film.
+      host.toggleAttribute('data-leaving', end < window.innerHeight);
     };
 
     const onScroll = () => {
@@ -57,14 +60,17 @@ export default function Film({ children }: { children: React.ReactNode }) {
       const last = stops[stops.length - 1];
       const covered = window.scrollY > last.offsetTop + last.offsetHeight;
       film.play(!covered && !document.hidden);
-      if (covered) words(film.t);
+      words(film.t);
     };
 
     const start = async () => {
       const { createFilm } = await import('./engine');
       if (gone) return;
       try {
-        film = createFilm(canvas.current!, { still: reduce.matches, onFrame: words });
+        const made = createFilm(canvas.current!, { still: reduce.matches, onFrame: words });
+        await made.warm();
+        if (gone) return made.dispose();
+        film = made;
       } catch {
         return; // No 3D here: the still pictures stay.
       }

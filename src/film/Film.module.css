@@ -53,7 +53,7 @@
   --fg: var(--salt);
 }
 
-.film:has([data-at='end']) .pause {
+.film[data-leaving] .pause {
   display: none;
 }
 
