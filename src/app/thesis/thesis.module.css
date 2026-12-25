@@ -27,7 +27,7 @@
 
 .words h1 {
   font-size: min(clamp(2.25rem, 0.8rem + 3.5vw, 4.75rem), 9.2vw);
-  text-wrap: balance;
+  white-space: nowrap;
 }
 
 .words p {

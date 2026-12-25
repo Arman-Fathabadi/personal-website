@@ -26,7 +26,10 @@ export default function Thesis() {
       <main id="main">
         <section className={styles.table}>
           <div className={styles.words}>
-            <h1 className={page.heading}>My thesis is a puzzle</h1>
+            <h1 className={page.heading}>
+              My thesis
+              <br /> is a puzzle
+            </h1>
             <p className={page.large}>
               Tap the pins to put them on two sides. Every thread between the sides gets cut. How many can you cut?
             </p>

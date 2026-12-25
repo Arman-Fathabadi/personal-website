@@ -116,8 +116,9 @@ export const projects: Project[] = [
     facts:
       'A study planner in Next.js and TypeScript. A FastAPI service in Python learns one good week and plans the next three.',
     about:
-      'A study planner that learns the pattern of one good week and plans the next three, built with Next.js and FastAPI. How it was built and the source code.',
+      'A study planner that learns the pattern of one good week and plans the next three, built with Next.js and FastAPI. Try it live or read how it was built.',
     source: 'https://github.com/Arman-Fathabadi/Preptime-updated',
+    demo: 'https://preptime-demo.vercel.app',
     shots: [
       {
         src: '/shots/preptime.webp',
