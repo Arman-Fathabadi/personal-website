@@ -5,9 +5,10 @@ export default defineConfig({
   testDir: 'tests',
   outputDir: 'test-results',
   fullyParallel: true,
-  // The 3D is drawn without a graphics chip here; more pages at once would only wait for each other.
-  workers: 3,
-  timeout: 90_000,
+  // The 3D is drawn without a graphics chip here, so it takes its time, and more pages at once would only wait for each other.
+  workers: process.env.CI ? 2 : 3,
+  timeout: 150_000,
+  expect: { timeout: 30_000 },
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',

@@ -33,23 +33,23 @@ for (const [width, height] of [[390, 745], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openFilm(page);
-    const lost: string[] = [];
-    let stops = 0;
-    for (; stops < 80; stops++) {
-      await page.keyboard.press('Tab');
-      await page.waitForTimeout(350);
-      const at = await page.evaluate(() => {
+    const focused = () =>
+      page.evaluate(() => {
         const e = document.activeElement as HTMLElement | null;
         if (!e || e === document.body) return null;
         const box = e.getBoundingClientRect();
         let shown = 1;
         for (let x: Element | null = e; x; x = x.parentElement) shown *= Number(getComputedStyle(x).opacity);
-        return { name: (e.textContent || e.id).trim().slice(0, 30), fine: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
+        return { name: (e.textContent || e.id).trim().slice(0, 30), seen: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
       });
+    let stops = 0;
+    for (; stops < 80; stops++) {
+      await page.keyboard.press('Tab');
+      const at = await focused();
       if (!at) break;
-      if (!at.fine) lost.push(at.name);
+      // The page scrolls to the scene of a link that has faded out, and the words come with it.
+      await expect.poll(async () => (await focused())?.seen, { message: `${at.name} is on screen` }).toBe(true);
     }
     expect(stops).toBeGreaterThan(20);
-    expect(lost).toEqual([]);
   });
 }
