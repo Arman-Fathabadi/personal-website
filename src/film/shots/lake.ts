@@ -94,21 +94,26 @@ export const makeLake: MakeShot = async (kit) => {
     const [a, b] = [degToRad(heading), degToRad(lift)];
     return out.set(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b));
   };
+  /** On wide screens the photo keeps to the right edge, with the sun behind it. */
+  const edge = (wide: number) => Math.max(PLACE_WIDE.x, 1 - PLACE_WIDE.high / wide);
   /** Puts the photo where it fills its share of the screen while the camera rests at About. */
   const stand = (tall: boolean) => {
     const [x, y, z, heading, lift, fov, shiftX, shiftY] = at(tall ? TALL : WIDE, 5);
     const { wide, narrower } = screen(tall);
     const half = Math.tan(degToRad(fov / 2)) * narrower;
     // The shortest phones need more room for the words below.
-    const short = tall ? soft(wide, 0.48, 0.54) * (1 - soft(wide, 0.6, 0.68)) : 0;
-    const place = tall ? { high: Math.min(0.5, wide * 1.12) - 0.05 * short, x: 0, low: -0.12 + 0.13 * short } : { ...PLACE_WIDE, high: Math.min(PLACE_WIDE.high, wide * 0.62) };
+    const short = soft(wide, 0.48, 0.54) * (1 - soft(wide, 0.6, 0.66));
+    const tablet = soft(wide, 0.62, 0.68);
+    const place = tall
+      ? { high: Math.min(0.5, wide * 1.12) - 0.05 * short + 0.08 * tablet, x: 0, low: -0.12 + 0.13 * short - 0.12 * tablet }
+      : { high: Math.min(PLACE_WIDE.high, wide * 0.62), x: edge(wide), low: PLACE_WIDE.low };
     // One metre tall, as in life; so it stands this far away.
     const away = 1 / (place.high * 2 * half);
     point(heading, lift, ahead);
     right.crossVectors(ahead, up).normalize();
     v.crossVectors(right, ahead);
     spot.set(x, y, z).addScaledVector(ahead, away)
-      .addScaledVector(right, (place.x - 2 * shiftX) * half * wide * away)
+      .addScaledVector(right, (place.x - 2 * shiftX - (tall ? 0 : edge(wide) - PLACE_WIDE.x)) * half * wide * away)
       .addScaledVector(v, (place.low + place.high - 2 * shiftY) * half * away);
     figure.mesh.position.copy(spot);
     return away;
@@ -133,9 +138,10 @@ export const makeLake: MakeShot = async (kit) => {
       const { wide, narrower } = screen(tall);
       const filled = 2 * MathUtils.radToDeg(Math.atan(Math.tan(degToRad(DISC * 0.9)) / Math.hypot(1, wide) / narrower));
       const near = 1 - soft(t, 5.05, 5.4);
+      const aside = tall ? 0 : ((edge(wide) - PLACE_WIDE.x) / 2) * soft(t, 4.6, 4.92) * near;
       return {
-        fov: lerp(filled, fov, soft(t, 4.5, 4.72)), shiftX, shiftY,
-        focus: lerp(8.6, Math.max(0.6, eye.distanceTo(spot)), near), sharp: lerp(90, 14, near), shafts: lerp(1, 0.3, near),
+        fov: lerp(filled, fov, soft(t, 4.5, 4.72)), shiftX: shiftX + aside, shiftY,
+        focus: lerp(8.6, Math.max(0.6, eye.distanceTo(spot)), near), sharp: lerp(90, 14, near), shafts: lerp(1, 0.05, near),
         sway: lerp(lerp(0.07, 0.5, soft(t, 5.4, 6)), 0, 1 - soft(t, 4.6, 4.9)),
       };
     },

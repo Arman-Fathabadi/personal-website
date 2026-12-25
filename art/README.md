@@ -17,6 +17,7 @@ Install Blender as a Python package with `pip install bpy`.
 - `rooms.py` renders the shops and flats behind the windows, and `sheet.py` packs them into `rooms.webp`.
 - `surfaces.py` packs the scanned surfaces: `python -I surfaces.py scans_folder ../public/film`. It expects 1K files named like `factory_brick_diff.jpg`, `factory_brick_nor.jpg` and `asphalt_pit_lane_disp.jpg`.
 - `skies.py` packs the photographed skies and prints the light each one gives, for `src/film/day.ts`.
+- `portrait.py` cuts Arman out of the photo and works out how light from behind falls on the outline: `python -I portrait.py ../public/images/Arman.png ../public/film`.
 - `scans.py` packs the painted steel of the letters.
 - `grounds.py` makes the salt, the sand and the face of the coins. The coin needs `coin.png` from `prints.cjs`.
 - `prints.cjs` draws the face of the coin.
@@ -33,4 +34,4 @@ Browsers keep the finished files for a while, so count up `EDITION` in `src/film
 
 ## Still pictures
 
-`still-0-wide.webp` and the others show each stop before the 3D loads and where it can't run. They are the film itself at 1600 × 1000, 1300 × 1300 and 780 × 1500, in high quality with `still` on. Take them again when a scene or the camera changes, or the picture jumps when the 3D takes over, and count up `?v=` in `src/components/Still.tsx`.
+`still-0-wide.webp` and the others show each stop before the 3D loads and where it can't run. They are the film itself at 1600 × 1000, 1300 × 1300 and 780 × 1500, in high quality with `still` on. About is number 5, taken at 1600 × 1000, 1500 × 1125, 690 × 1500 and, for tablets, 900 × 1250 because the photo stands on the lower edge. Contact is number 7. Number 6, the evening behind Experience, has no picture: there the page is plain ember. Take them again when a scene or the camera changes, or the picture jumps when the 3D takes over, and count up `?v=` in `src/components/Still.tsx`.

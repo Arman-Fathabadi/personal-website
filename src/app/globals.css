@@ -2,9 +2,9 @@
 :root {
   --dusk: #2a0719; /* text on sunset, amber and salt */
   --salt: #fff3de; /* text on dark scenes, light surfaces */
-  --ember: #8f1038; /* the letters, primary buttons, the experience page */
+  --ember: #8f1038; /* the letters, primary buttons, experience without 3D */
   --ember-deep: #6b0a2b;
-  --amber: #ffbe59; /* the about page, matched to the photo's background */
+  --amber: #f0bc76; /* the sky of the about scene */
   --midnight: #070b26; /* FatalChase */
   --sky: #b4dcff; /* Scientific Calculator, the function keys of the app */
   --key: #ffa532; /* its operator keys, the main button there */

@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 const colors = [
   { name: 'Dusk', token: '--dusk', on: '--salt', use: 'Text on sunset, amber and salt' },
   { name: 'Salt', token: '--salt', on: '--dusk', use: 'Text on dark scenes, the letter panel' },
-  { name: 'Ember', token: '--ember', on: '--salt', use: 'The letters, main buttons, experience' },
-  { name: 'Amber', token: '--amber', on: '--dusk', use: 'The about page' },
+  { name: 'Ember', token: '--ember', on: '--salt', use: 'The letters and main buttons' },
+  { name: 'Amber', token: '--amber', on: '--dusk', use: 'Behind the words about me' },
   { name: 'Midnight', token: '--midnight', on: '--salt', use: 'FatalChase' },
   { name: 'Sky', token: '--sky', on: '--ink', use: 'Scientific Calculator' },
   { name: 'Key', token: '--key', on: '--ink', use: 'Its main button' },
@@ -26,7 +26,15 @@ const colors = [
   { name: 'Stop', token: '--stop', on: '#fff', use: 'Error messages, nothing else' },
 ];
 
-const scenes = ['Opening, sunset', 'FatalChase, midnight', 'Scientific Calculator, daylight', 'PrepTime, afternoon', 'Budget Wizer, noon', 'Contact, last sunset'];
+const scenes = [
+  [0, 'Opening, sunset'],
+  [1, 'FatalChase, midnight'],
+  [2, 'Scientific Calculator, daylight'],
+  [3, 'PrepTime, afternoon'],
+  [4, 'Budget Wizer, noon'],
+  [5, 'About, golden hour'],
+  [7, 'Contact, sunrise'],
+] as const;
 
 const rules = [
   'The camera is the only big effect. Text never slides, bounces or fades in by itself.',
@@ -44,7 +52,7 @@ export default function SystemPage() {
       <main id="main" className={styles.main}>
         <h1 className={page.heading}>Design system</h1>
         <p className={`${page.large} ${styles.lead}`}>
-          One shot through six scenes. These are the parts this site is made of, shown with their live values.
+          One shot through seven scenes. These are the parts this site is made of, shown with their live values.
         </p>
 
         <h2 className={page.subheading}>Colour</h2>
@@ -59,10 +67,10 @@ export default function SystemPage() {
 
         <h2 className={page.subheading}>Scenes</h2>
         <ul className={styles.scenes}>
-          {scenes.map((name, i) => (
+          {scenes.map(([stop, name]) => (
             <li key={name}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/film/still-${i}-wide.webp?v=2`} alt="" width={1600} height={1000} loading="lazy" />
+              <img src={`/film/still-${stop}-wide.webp?v=3`} alt="" width={1600} height={1000} loading="lazy" />
               {name}
             </li>
           ))}

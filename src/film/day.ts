@@ -135,6 +135,8 @@ export function buildDay(map: Texture, spec: DaySpec) {
   const level = rise ?? float(spec.sunLift);
   /** Turns the photograph with the sun, as a share of the full circle. */
   const swing = moves ? uniform(0) : null;
+  /** Where the sun of the photograph is. */
+  const shot = moves ? uniform(toSun.clone()) : null;
   const body = moves ? uniform(spec.body) : null;
   const glowing = moves ? uniform(spec.glow) : null;
   const shining = body ?? float(spec.body);
@@ -154,9 +156,7 @@ export function buildDay(map: Texture, spec: DaySpec) {
     const code = texture(map, vec2(u, clamp(v, 0.004, 0.996))).level(lod).rgb;
     const q = code.mul(code);
     const color = q.mul(1.5).div(q.oneMinus().max(0.036));
-    const held = color.div(color.div(cap ?? float(spec.cap)).add(1));
-    // Where the sun stood in the photograph, a moving sky is as red as the clouds around it.
-    return { color: moves ? mix(held, vec3(1, 0.46, 0.22).mul(held.r), smoothstep(1.5, 7, color.r)) : held, v };
+    return { color: color.div(color.div(cap ?? float(spec.cap)).add(1)), v };
   };
   /** Light coming from direction `d`, without the sun's disc. */
   const skyAt = Fn(([d, lod]: [V3, F]) => {
@@ -244,8 +244,8 @@ export function buildDay(map: Texture, spec: DaySpec) {
     const over = smoothstep(level.sub(spec.disc), level.add(spec.disc), asin(d.y).mul(180 / Math.PI));
     const round = smoothstep(spec.disc * 1.015 + 0.03, spec.disc * 0.985 - 0.03, a);
     const disc = mix(sun.mul(sun).mul(0.55), sun, over).mul(round).mul(shining);
-    // Clouds of the photograph would show through a big disc.
-    if (moves) base.mulAssign(round.mul(0.85).oneMinus());
+    // Clouds would show through a big disc, and once it has moved on, so would the sun of the photograph.
+    if (shot) base.assign(mix(base, skyAt(d, float(5.5)), max(round, smoothstep(0.17, 0.05, d.sub(shot).length()))));
     const off = a.sub(spec.disc).max(0);
     const halo = exp(off.div(-1.8)).mul(1.2).add(exp(off.div(-9)).mul(0.35)).mul(glows);
     return vec4(behind(d, base.add(disc).add(sun.mul(halo)).min(60), float(0.02)), 1);
@@ -277,10 +277,11 @@ export function buildDay(map: Texture, spec: DaySpec) {
 
   /** Turns the sky to another hour. Only for a sky that `moves`. */
   const pass = (hour: Hour) => {
-    if (!cap || !low || !high || !swing || !rise || !body || !glowing) return;
+    if (!cap || !low || !high || !swing || !shot || !rise || !body || !glowing) return;
     const [a, b] = [(hour.turn * Math.PI) / 180, (hour.lift * Math.PI) / 180];
     toSun.set(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b));
     sunColor.set(hour.sun.r, hour.sun.g, hour.sun.b);
+    shot.value.set(Math.sin(a) * Math.cos(lift), Math.sin(lift), -Math.cos(a) * Math.cos(lift));
     rise.value = hour.lift;
     swing.value = (hour.turn - spec.sunTurn) / 360;
     body.value = hour.body;

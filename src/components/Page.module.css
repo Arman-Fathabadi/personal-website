@@ -1,4 +1,4 @@
-/* The solid pages between scenes. Flat colour, big type, nothing moves. */
+/* Pages of text. Big type, nothing moves. */
 .cover {
   position: relative;
   z-index: 1;
@@ -7,12 +7,6 @@
 .section {
   position: relative;
   padding: clamp(5rem, 11vw, 9rem) var(--gutter);
-}
-
-.amber {
-  --bg: var(--amber);
-  background: var(--amber);
-  color: var(--dusk);
 }
 
 .ember {
@@ -67,35 +61,6 @@
 .large {
   font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
   line-height: 1.35;
-}
-
-/* The photo has the same amber behind it, so it stands on the edge of the next section. */
-.about {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
-  gap: 0 var(--gutter);
-  padding-bottom: 0;
-}
-
-.intro {
-  max-width: 38rem;
-  align-self: center;
-  padding-bottom: clamp(4rem, 8vw, 7rem);
-}
-
-.intro p {
-  margin-top: 1.5rem;
-  text-wrap: pretty;
-}
-
-.portrait {
-  width: min(100%, 44rem);
-  height: auto;
-  aspect-ratio: 10 / 8.7;
-  object-fit: cover;
-  object-position: bottom;
-  justify-self: end;
 }
 
 .job {
@@ -235,18 +200,9 @@
 }
 
 @media (max-width: 52rem) {
-  .about,
   .job,
   .skills div {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .portrait {
-    justify-self: center;
-  }
-
-  .intro {
-    padding-bottom: 2.5rem;
   }
 }
 
