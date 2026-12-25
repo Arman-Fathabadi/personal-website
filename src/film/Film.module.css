@@ -127,6 +127,7 @@
   --veil: 7 11 38;
 }
 
+.film[data-scene='2'],
 .film[data-scene='3'],
 .film[data-scene='4'] {
   --veil: 13 40 80;
@@ -141,6 +142,7 @@
 }
 
 .film[data-bright]:not([data-covered]) .hush,
+.film[data-scene='2']:not([data-covered]) .hush,
 .film[data-scene='3']:not([data-covered]) .hush,
 .film[data-scene='4']:not([data-covered]) .hush {
   opacity: 1;
