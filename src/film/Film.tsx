@@ -10,8 +10,8 @@ import styles from './Film.module.css';
 const HOLD = 0.3;
 
 /** Stretches of the film that are bright enough for dark text: at the top, where the menu is, and at the bottom, where the buttons are. */
-const BRIGHT_TOP = [[0, 0.5], [1.62, 3.44]];
-const BRIGHT_BOTTOM = [[1.62, 3.44]];
+const BRIGHT_TOP = [[0, 0.5], [1.6, 3.44]];
+const BRIGHT_BOTTOM = [[1.6, 3.44]];
 /** Where the blue table of the calculator gives way to the warm one of the week. */
 const WARM = 2.47;
 
