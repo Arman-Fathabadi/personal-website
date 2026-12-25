@@ -1,4 +1,4 @@
-import type { RealFilm } from './film';
+import type { Film } from './engine';
 import { during, soft } from './shot';
 
 /** The sounds of the film, made from oscillators and noise. Nothing is downloaded and nothing plays by itself. */
@@ -122,7 +122,7 @@ export function createSound() {
       level();
     },
     /** Follows the picture; called once a frame. */
-    follow(film: RealFilm) {
+    follow(film: Film) {
       if (!on || hushed) return;
       const { t, speed, slip } = film;
       const to = (p: AudioParam, v: number, slow = 0.09) => p.setTargetAtTime(v, ctx.currentTime, slow);

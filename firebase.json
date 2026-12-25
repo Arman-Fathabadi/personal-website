@@ -3,6 +3,7 @@
     "site": "arman-fathabadi",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "redirects": [{ "source": "/preview{,/**}", "destination": "/", "type": 302 }],
     "headers": [
       {
         "source": "/_next/static/**",
@@ -13,7 +14,7 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
-        "source": "/@(projects|system|preview)/**",
+        "source": "/@(projects|system)/**",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]

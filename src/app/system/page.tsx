@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import Header from '@/components/Header';
+import CarCredit from '@/components/CarCredit';
 import ContactForm from '@/components/ContactForm';
+import Header from '@/components/Header';
 import page from '@/components/Page.module.css';
 import film from '@/film/Film.module.css';
 import styles from './system.module.css';
@@ -59,11 +60,12 @@ export default function SystemPage() {
           {scenes.map((name, i) => (
             <li key={name}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/film/${i}-wide.webp`} alt="" width={1600} height={1000} loading="lazy" />
+              <img src={`/film/still-${i}-wide.webp?v=1`} alt="" width={1600} height={1000} loading="lazy" />
               {name}
             </li>
           ))}
         </ul>
+        <CarCredit />
 
         <h2 className={page.subheading}>Type</h2>
         <dl className={styles.type}>

@@ -1,5 +1,5 @@
 import type { PerspectiveCamera, Scene, Texture, Vector3, Vector4, WebGPURenderer } from 'three/webgpu';
-import type { Graph } from '../expression';
+import type { Graph } from './expression';
 import type { Model } from './cars';
 import type { SkyName } from './day';
 import type { Film } from './lens';

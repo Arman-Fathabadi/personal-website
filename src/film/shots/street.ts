@@ -1,6 +1,6 @@
 import { MathUtils, Mesh, Scene, SpotLight, SRGBColorSpace, Vector4 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { random } from '../../random';
+import { random } from '../random';
 import { buildNightSky, buildRain, buildSpray } from '../air';
 import { buildCar, buildParked, HERO, poseCar, type CarParts } from '../cars';
 import { buildStreet } from '../city';

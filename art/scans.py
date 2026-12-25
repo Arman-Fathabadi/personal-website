@@ -1,6 +1,6 @@
 """Packs scanned surfaces from Poly Haven (CC0) into single pictures for the daytime scenes.
 
-    python -I scans.py folder_with_1k_files ../public/film/real
+    python -I scans.py folder_with_1k_files ../public/film
 
 Each result holds the colour on the left and, on the right, the slope in red and green and the roughness in blue.
 """

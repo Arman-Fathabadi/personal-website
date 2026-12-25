@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import CarCredit from '@/components/CarCredit';
 import Header from '@/components/Header';
 import page from '@/components/Page.module.css';
 import Still from '@/components/Still';
@@ -18,6 +19,7 @@ export default function NotFound() {
         <Link href="/" className={film.button}>
           Go to the start
         </Link>
+        <CarCredit />
       </main>
     </>
   );

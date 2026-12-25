@@ -3,8 +3,8 @@ import {
   Fn, abs, attribute, clamp, float, fract, interleavedGradientNoise, length, max, mix, normalLocal, normalize, positionWorld, reflector, screenCoordinate, screenUV,
   int, smoothstep, step, texture, uniform, uniformArray, vec2, vec3,
 } from 'three/tsl';
-import { buildLetter } from '../../letters';
-import { random } from '../../random';
+import { buildLetter } from '../letters';
+import { random } from '../random';
 import { buildCrates, DEEP, HIGH, LONG, type Crate } from '../boxes';
 import { buildCar, HERO, poseCar } from '../cars';
 import { buildDay, outdoors } from '../day';

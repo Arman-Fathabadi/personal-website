@@ -3,8 +3,8 @@ import {
   Fn, abs, clamp, float, int, interleavedGradientNoise, length, max, mix, normalLocal, normalize, positionWorld, reflector, screenCoordinate, screenUV,
   smoothstep, texture, uniform, vec2, vec3,
 } from 'three/tsl';
-import { CUT } from '../../camera';
-import { buildLetters } from '../../letters';
+import { CUT } from '../camera';
+import { buildLetters } from '../letters';
 import { buildDust } from '../air';
 import { buildCar, HERO, poseCar } from '../cars';
 import { buildDay, outdoors, type DaySpec } from '../day';

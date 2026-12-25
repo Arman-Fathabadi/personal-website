@@ -1,19 +1,13 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Film as Engine } from './engine';
-import type { Quality, RealFilm } from './real/film';
-import type { Sound } from './real/sound';
+import type { Film as Engine, Quality } from './engine';
 import type { Graph } from './expression';
+import type { Sound } from './sound';
 import styles from './Film.module.css';
 
 /** Share of the screen height you can scroll at a stop before the camera sets off. */
 const HOLD = 0.3;
-/** Scenes that need light text on top. */
-const DARK_SCENES = new Set([1, 4, 5]);
-const REAL_DARK_SCENES = new Set([1, 2, 3, 4, 5]);
-/** Film positions worth preparing up front, so that nothing stutters on the way past. */
-const ROUTE = [0.35, 0.55, 0.8, 1, 1.5, 2, 2.6, 3, 3.6, 4, 5];
 
 const near = (t: number, stop: number) => {
   const d = Math.min(1, Math.max(0, (Math.abs(t - stop) - 0.035) / 0.09));
@@ -23,19 +17,18 @@ const near = (t: number, stop: number) => {
 type Controls = {
   /** Turns the ground at the calculator into a function. False when it has no value there. */
   plot(graph: Graph): boolean;
-  /** The realistic film, once it runs, for the readings on the test page. */
-  real(): RealFilm | null;
 };
-const FilmContext = createContext<Controls>({ plot: () => true, real: () => null });
+const FilmContext = createContext<Controls>({ plot: () => true });
 export const useFilm = () => useContext(FilmContext);
 
 /**
  * Runs the 3D film behind the page. Sections marked `data-stop="2"` are where it rests at film
  * position 2; scrolling between two of them moves the camera from one to the next. Sections
  * marked `data-cover` hide the film, which cuts to the next stop behind them. The header takes
- * the background of any `data-tone` section it is on top of. `real` picks the realistic version.
+ * the background of any `data-tone` section it is on top of. Add `?quality=high`, `middle` or `low`
+ * to the address to choose how much the graphics chip has to do, or `?webgl` to do without WebGPU.
  */
-export default function Film({ children, real }: { children: React.ReactNode; real?: boolean }) {
+export default function Film({ children }: { children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
@@ -94,7 +87,8 @@ export default function Film({ children, real }: { children: React.ReactNode; re
       };
       const tone = tones.find(({ element }) => over(80, 52)(element) || over(window.innerWidth - 80, 52)(element));
       header.style.backgroundColor = tone?.color ?? '';
-      host.dataset.header = (tone?.dark ?? (real ? REAL_DARK_SCENES : DARK_SCENES).has(scene)) ? 'light' : 'dark';
+      // Only the opening is bright enough for dark text.
+      host.dataset.header = (tone?.dark ?? scene > 0) ? 'light' : 'dark';
       host.dataset.scene = String(scene);
       host.toggleAttribute('data-covered', covers.some(over(window.innerWidth - 40, window.innerHeight - 24)));
     };
@@ -109,34 +103,22 @@ export default function Film({ children, real }: { children: React.ReactNode; re
       words(film.t);
     };
 
-    const startPlain = async () => {
-      const { createFilm } = await import('./engine');
-      if (gone) return;
-      const made = createFilm(canvas.current!, { still: reduce.matches, onFrame: words });
-      made.seek(position(), true);
-      await made.warm([position()]);
-      return made;
-    };
-    const startReal = async () => {
-      const { createRealFilm } = await import('./real/film');
-      if (gone) return;
-      const query = new URLSearchParams(window.location.search);
-      return createRealFilm(canvas.current!, {
-        still: reduce.matches,
-        at: position(),
-        quality: (query.get('quality') as Quality) || undefined,
-        webgl: query.has('webgl'),
-        onFrame: (t) => {
-          words(t);
-          if (film) sound.current?.follow(film as RealFilm);
-        },
-      });
-    };
-
     const start = async () => {
       try {
-        const made = await (real ? startReal() : startPlain());
-        if (!made) return;
+        const { createFilm } = await import('./engine');
+        if (gone) return;
+        const query = new URLSearchParams(window.location.search);
+        const made = await createFilm(canvas.current!, {
+          still: reduce.matches,
+          at: position(),
+          reach: [value(stops[0]), value(stops[stops.length - 1])],
+          quality: (query.get('quality') as Quality) || undefined,
+          webgl: query.has('webgl'),
+          onFrame: (t) => {
+            words(t);
+            if (film) sound.current?.follow(film);
+          },
+        });
         if (gone) return made.dispose();
         film = made;
       } catch {
@@ -149,8 +131,6 @@ export default function Film({ children, real }: { children: React.ReactNode; re
       setReady(true);
       setMoves(!reduce.matches);
       onScroll();
-      const last = Math.max(...stops.map(value));
-      if (stops.length > 1) await film.warm(ROUTE.filter((t) => t <= last));
     };
 
     const onPoint = (e: PointerEvent) => {
@@ -196,7 +176,7 @@ export default function Film({ children, real }: { children: React.ReactNode; re
       sound.current?.stop();
       sound.current = null;
     };
-  }, [real]);
+  }, []);
 
   const controls = useMemo<Controls>(
     () => ({
@@ -205,23 +185,22 @@ export default function Film({ children, real }: { children: React.ReactNode; re
         waiting.current = graph;
         return true;
       },
-      real: () => (real ? (engine.current as RealFilm | null) : null),
     }),
-    [real],
+    [],
   );
 
   const listen = async () => {
     const on = !loud;
     setLoud(on);
     // The sound is made in the browser, so there is nothing to load until someone asks for it.
-    if (on && !sound.current) sound.current = (await import('./real/sound')).createSound();
+    if (on && !sound.current) sound.current = (await import('./sound')).createSound();
     sound.current?.play(on);
-    if (on && engine.current) sound.current?.follow(engine.current as RealFilm);
+    if (on && engine.current) sound.current?.follow(engine.current);
   };
 
   return (
     <FilmContext.Provider value={controls}>
-      <div ref={root} className={`${styles.film} ${real ? styles.real : ''} ${ready ? styles.ready : ''} ${flat ? styles.flat : ''}`}>
+      <div ref={root} className={`${styles.film} ${ready ? styles.ready : ''} ${flat ? styles.flat : ''}`}>
         <noscript>
           <style>{`.${styles.stop} { height: 100vh !important } .${styles.graphBox} { display: none }`}</style>
         </noscript>
@@ -229,19 +208,17 @@ export default function Film({ children, real }: { children: React.ReactNode; re
         {children}
         {moves && (
           <div className={styles.controls}>
-            {real && (
-              <button type="button" className={styles.control} onClick={() => void listen()}>
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
-                  <path d="M1 5.5h3L8 2v12l-4-3.5H1z" />
-                  {loud ? (
-                    <path d="M10 5.2a4 4 0 0 1 0 5.6M12 3a7 7 0 0 1 0 10" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                  ) : (
-                    <path d="m10.5 6 4 4m0-4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                  )}
-                </svg>
-                <span className={styles.controlLabel}>{loud ? 'Turn sound off' : 'Turn sound on'}</span>
-              </button>
-            )}
+            <button type="button" className={styles.control} onClick={() => void listen()}>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+                <path d="M1 5.5h3L8 2v12l-4-3.5H1z" />
+                {loud ? (
+                  <path d="M10 5.2a4 4 0 0 1 0 5.6M12 3a7 7 0 0 1 0 10" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                ) : (
+                  <path d="m10.5 6 4 4m0-4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                )}
+              </svg>
+              <span className={styles.controlLabel}>{loud ? 'Turn sound off' : 'Turn sound on'}</span>
+            </button>
             <button
               type="button"
               className={styles.control}

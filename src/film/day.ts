@@ -5,7 +5,7 @@ import {
 import {
   Fn, asin, atan, cameraPosition, clamp, dot, exp, float, log2, max, min, mix, normalize, output, positionWorld, pow, reflect, smoothstep, texture, transformNormalToView, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
-import { random } from '../random';
+import { random } from './random';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;

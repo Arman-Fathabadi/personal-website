@@ -1,4 +1,4 @@
-"""Makes the ground pictures that aren't scans: `python grounds.py ../public/film/real salt`.
+"""Makes the ground pictures that aren't scans: `python grounds.py ../public/film salt`.
 
 Red and green hold the slope of the surface, blue its height.
 """

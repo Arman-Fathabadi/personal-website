@@ -1,6 +1,6 @@
 """Prepares the hero car: Khronos' "Car Concept" (CC BY 4.0, by Eric Chadwick, Darmstadt Graphics Group GmbH).
 python concept.py CarConcept.glb out.glb
-Takes off the logos, adds a plate, names the materials the way src/film/real/cars.ts expects, moves one wheel and one brake to
+Takes off the logos, adds a plate, names the materials the way src/film/cars.ts expects, moves one wheel and one brake to
 the origin, and stores in the vertex colours how much open air every point sees."""
 import bpy, sys, math, random
 import numpy as np

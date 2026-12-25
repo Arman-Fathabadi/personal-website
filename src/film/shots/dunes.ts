@@ -3,7 +3,7 @@ import {
   Fn, abs, atan, clamp, cross, dFdx, dFdy, dot, float, fract, fwidth, length, max, mix, normalLocal, normalize, positionGeometry, positionWorld, sign, smoothstep, step, texture,
   uniform, varying, vec2, vec3,
 } from 'three/tsl';
-import { random } from '../../random';
+import { random } from '../random';
 import { buildDust } from '../air';
 import { buildCar, HERO, poseCar } from '../cars';
 import { buildDay, outdoors, type Air } from '../day';

@@ -6,7 +6,7 @@ import {
   Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, dot, fract, mix, mod, normalize, positionLocal,
   positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
-import { random } from '../random';
+import { random } from './random';
 import type { Day } from './day';
 import { beamLight, HAZE_HIGH, HAZE_LOW, lampLight, live, sirenLight } from './light';
 

@@ -1,10 +1,10 @@
 """Packs photographed skies (Poly Haven, CC0) into pictures the site can load.
 
-    python -I skies.py folder_with_hdr_files ../public/film/real
+    python -I skies.py folder_with_hdr_files ../public/film
 
 Each picture covers the whole circle and the first 62 degrees above the horizon. Its middle looks straight down the
 road. Brightness is stored on a curve, code = sqrt(x / (x + 1.5)), so that the glow round the sun survives in 8 bits.
-Also prints the light each sky gives from above, as nine numbers per colour, for `LIGHT` in src/film/real/day.ts.
+Also prints the light each sky gives from above, as nine numbers per colour, for `LIGHT` in src/film/day.ts.
 """
 import sys
 import numpy as np

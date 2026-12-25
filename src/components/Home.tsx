@@ -42,15 +42,14 @@ const skills = [
   ['Data and design', 'SQL, Firebase, REST APIs, MVC, client-server'],
 ];
 
-/** `real` shows the realistic film; `children` go on top of everything. */
-export default function Home({ real, children }: { real?: boolean; children?: React.ReactNode }) {
+export default function Home() {
   return (
-    <Film real={real}>
+    <Film>
       <Header home="" />
       <main id="main">
         <section data-stop="0" className={`${film.stop} ${film.opening}`}>
           <div className={film.pin}>
-            <Still stop={0} eager real={real} />
+            <Still stop={0} eager />
             <div className={film.words}>
               <h1 className={film.lede}>
                 <span className="sr-only">Arman Fathabadi. </span>I build games, apps and tools
@@ -80,7 +79,7 @@ export default function Home({ real, children }: { real?: boolean; children?: Re
             aria-labelledby={`${p.slug}-title`}
           >
             <div className={film.pin}>
-              <Still stop={p.stop} real={real} />
+              <Still stop={p.stop} />
               <div className={film.words}>
                 <h2 id={`${p.slug}-title`} className={film.title}>
                   {p.name}
@@ -163,7 +162,7 @@ export default function Home({ real, children }: { real?: boolean; children?: Re
         </div>
 
         <section id="contact" data-stop="5" className={film.contact} aria-labelledby="contact-title">
-          <Still stop={5} real={real} />
+          <Still stop={5} />
           <div data-tone className={page.letter}>
             <h2 id="contact-title" className={page.heading}>
               Write to me
@@ -175,11 +174,10 @@ export default function Home({ real, children }: { real?: boolean; children?: Re
             <a href={`mailto:${site.email}`}>{site.email}</a>
             <a href={site.github}>GitHub</a>
             <a href={site.linkedin}>LinkedIn</a>
-            {real && <CarCredit />}
+            <CarCredit />
           </footer>
         </section>
       </main>
-      {children}
     </Film>
   );
 }

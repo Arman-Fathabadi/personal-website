@@ -76,10 +76,6 @@
   color: var(--salt);
 }
 
-.film[data-scene='3'] .control {
-  color: var(--ink);
-}
-
 .film[data-covered] .controls {
   display: none;
 }
@@ -122,21 +118,17 @@
 
 /* Colours of the shade behind words. */
 .graph {
-  --air: 255 220 194;
-  --shade: 4 38 46;
+  --air: 20 38 34;
+  --shade: 9 32 28;
 }
 
 .coins {
-  --air: 5 52 160;
-  --shade: 9 41 120;
+  --air: 16 56 108;
+  --shade: 13 40 80;
 }
 
 .week {
-  --shade: 205 233 242;
-  --fg: var(--ink);
-  --button: var(--ink);
-  --button-over: #06202e;
-  --button-text: #fff;
+  --shade: 16 48 78;
 }
 
 /* The about page slides over this one, so nothing has to travel. */
@@ -185,7 +177,7 @@
 
 .words {
   position: absolute;
-  isolation: isolate;
+  z-index: 1;
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -207,19 +199,26 @@
   padding-top: max(6rem, 16vh);
 }
 
-/* The evening sky is darkest behind the menu. */
-.opening .pin::after {
+/* A little light behind the dark menu of the opening, and shade behind the light one over the morning's clouds. */
+.opening .pin::after,
+.week .pin::after {
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: 5rem;
+  height: 6rem;
   pointer-events: none;
-  background: linear-gradient(rgb(255 184 138 / 0.42), rgb(255 178 128 / 0));
+  background: linear-gradient(rgb(255 196 166 / 0.7), rgb(255 196 166 / 0));
+}
+
+.week .pin::after {
+  height: 7rem;
+  background: linear-gradient(rgb(var(--shade) / 0.75), rgb(var(--shade) / 0));
 }
 
 /* Shade behind words, in the colours of the scene. */
 .chase .words::before,
 .graph .words::before,
+.week .words::before,
 .coins .words::before {
   content: '';
   position: absolute;
@@ -240,8 +239,14 @@
     radial-gradient(ellipse 68% 108% at 0% 100%, rgb(var(--shade) / 0.96) 50%, rgb(var(--shade) / 0));
 }
 
+.week .words::before {
+  background: radial-gradient(ellipse 52% 90% at 0% 18%, rgb(var(--shade) / 0.88) 40%, rgb(var(--shade) / 0));
+}
+
 .coins .words::before {
-  background: linear-gradient(80deg, rgb(5 46 150 / 0.75) 15%, rgb(5 46 150 / 0) 50%);
+  background:
+    linear-gradient(rgb(var(--shade) / 0.7), rgb(var(--shade) / 0) 8rem),
+    radial-gradient(ellipse 50% 95% at 0% 24%, rgb(var(--shade) / 0.9) 45%, rgb(var(--shade) / 0));
 }
 
 .lede {
@@ -425,9 +430,7 @@
     content: none;
   }
 
-  .opening .words::before,
-  .week .words::before,
-  .coins .words::before {
+  .opening .words::before {
     content: '';
     position: absolute;
     z-index: -1;
@@ -568,19 +571,12 @@
   }
 
   .coins .words::before {
-    background: linear-gradient(90deg, rgb(5 46 150 / 0.95) 28%, rgb(5 46 150 / 0) 55%);
-  }
-
-  .week {
-    --shade: 190 227 241;
+    background:
+      linear-gradient(rgb(var(--shade) / 0.8), rgb(var(--shade) / 0) 6rem),
+      linear-gradient(90deg, rgb(var(--shade) / 0.92) 28%, rgb(var(--shade) / 0) 56%);
   }
 
   .week .words::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
     background: linear-gradient(90deg, rgb(var(--shade) / 0.95) 28%, rgb(var(--shade) / 0) 50%);
   }
 }
@@ -690,68 +686,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ready .steer {
     display: none;
-  }
-}
-
-/* The realistic film: its skies are deeper, so more scenes carry light text. */
-.real .graph {
-  --air: 20 38 34;
-  --shade: 9 32 28;
-}
-
-.real .week {
-  --shade: 16 48 78;
-  --fg: var(--salt);
-  --button: var(--salt);
-  --button-over: #fff;
-  --button-text: var(--dusk);
-}
-
-.real .coins {
-  --air: 16 56 108;
-  --shade: 13 40 80;
-}
-
-.film.real[data-scene='3'] .control {
-  color: var(--salt);
-}
-
-.real .week .pin::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  height: 7rem;
-  pointer-events: none;
-  background: linear-gradient(rgb(16 48 78 / 0.75), rgb(16 48 78 / 0));
-}
-
-@media (min-aspect-ratio: 9/10) and (min-height: 30.01rem) {
-  .real .opening .pin::after {
-    height: 6rem;
-    background: linear-gradient(rgb(255 196 166 / 0.7), rgb(255 196 166 / 0));
-  }
-
-  .real .week .words::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse 52% 90% at 0% 18%, rgb(var(--shade) / 0.88) 40%, rgb(var(--shade) / 0));
-  }
-
-  .real .coins .words::before {
-    background:
-      linear-gradient(rgb(var(--shade) / 0.7), rgb(var(--shade) / 0) 8rem),
-      radial-gradient(ellipse 50% 95% at 0% 24%, rgb(var(--shade) / 0.9) 45%, rgb(var(--shade) / 0));
-  }
-}
-
-@media (max-height: 30rem) and (min-aspect-ratio: 9/10) {
-  .real .coins .words::before {
-    background:
-      linear-gradient(rgb(var(--shade) / 0.8), rgb(var(--shade) / 0) 6rem),
-      linear-gradient(90deg, rgb(var(--shade) / 0.92) 28%, rgb(var(--shade) / 0) 56%);
   }
 }

@@ -1,4 +1,4 @@
-"""Pictures of whole trees, seen slightly from above, for the far slopes: `python trees.py folder_with_models ../public/film/real/trees.webp`.
+"""Pictures of whole trees, seen slightly from above, for the far slopes: `python trees.py folder_with_models ../public/film/trees.webp`.
 
 The models are "Island Tree 01", "Island Tree 02" and "Searsia Burchellii" from Poly Haven (CC0, 1k glTF).
 Lit by a plain white sky, so the picture holds colour and the shade between the leaves; the site adds sun and air.

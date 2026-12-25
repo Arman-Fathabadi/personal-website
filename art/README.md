@@ -1,6 +1,6 @@
-# Sources of the realistic film
+# Sources of the film
 
-The site never loads this folder. It uses the finished files in `public/film/real`.
+The site never loads this folder. It uses the finished files in `public/film`.
 
 ## What needs a credit
 
@@ -15,21 +15,21 @@ Install Blender as a Python package with `pip install bpy`.
 - `concept.py` turns the downloaded `CarConcept.glb` into the silver car: `python concept.py CarConcept.glb coupe.glb`.
 - `build.py`, `body.py` and `parts.py` model the police car and the parked cars: `python build.py police f`. The first word is `police` or `sedan` (`coupe` is the earlier silver car). The second lists the views to render: `f` front, `r` rear, `s` side, `t` top.
 - `rooms.py` renders the shops and flats behind the windows, and `sheet.py` packs them into `rooms.webp`.
-- `surfaces.py` packs the scanned surfaces: `python -I surfaces.py scans_folder ../public/film/real`. It expects 1K files named like `factory_brick_diff.jpg`, `factory_brick_nor.jpg` and `asphalt_pit_lane_disp.jpg`.
-- `skies.py` packs the photographed skies and prints the light each one gives, for `src/film/real/day.ts`.
+- `surfaces.py` packs the scanned surfaces: `python -I surfaces.py scans_folder ../public/film`. It expects 1K files named like `factory_brick_diff.jpg`, `factory_brick_nor.jpg` and `asphalt_pit_lane_disp.jpg`.
+- `skies.py` packs the photographed skies and prints the light each one gives, for `src/film/day.ts`.
 - `scans.py` packs the painted steel of the letters and containers, and the grass, mud and concrete of the terraces.
 - `grounds.py` makes the salt, the sand and the face of the coins. The coin needs `coin.png` from `prints.cjs`.
 - `trees.py` renders the trees on the terraces as flat pictures.
 - `prints.cjs` draws the lettering for the containers and the coin. `marks.webp` is `containers.png` saved as WebP at quality 70.
 - `textures.py` makes the puddle, raindrop and spray pictures with numpy and scipy. Its asphalt has been replaced by the scan.
 
-Shrink a finished model before copying it to `public/film/real`:
+Shrink a finished model before copying it to `public/film`:
 
     npx @gltf-transform/cli optimize coupe.glb coupe.min.glb --compress meshopt --texture-compress false --simplify true --simplify-ratio 0.75 --simplify-error 0.0006 --palette false --join false --flatten false --instance false
 
 The parked cars use `--simplify-ratio 0.06 --simplify-error 0.008`, and the police car `--simplify-ratio 0.4 --simplify-error 0.0008`, both without the last three options.
 
-Browsers keep the finished files for a while, so count up `EDITION` in `src/film/real/film.ts` whenever one changes.
+Browsers keep the finished files for a while, so count up `EDITION` in `src/film/engine.ts` whenever one changes.
 
 ## Still pictures
 

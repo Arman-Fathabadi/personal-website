@@ -6,8 +6,8 @@ import {
   Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, int, length, max, min, mix, normalLocal, normalize, positionGeometry, positionWorld, reflect,
   smoothstep, step, texture, uniform, uv, varyingProperty, vec2, vec3,
 } from 'three/tsl';
-import { FIRST_GRAPH, parse, type Graph } from '../../expression';
-import { random } from '../../random';
+import { FIRST_GRAPH, parse, type Graph } from '../expression';
+import { random } from '../random';
 import { buildCar, HERO, poseCar } from '../cars';
 import { buildDay, eyeLine, outdoors, type Air } from '../day';
 import { hash2, live } from '../light';

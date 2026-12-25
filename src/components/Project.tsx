@@ -3,6 +3,7 @@ import { site } from '@/data/site';
 import { projects, type Project as ProjectData } from '@/data/projects';
 import Film from '@/film/Film';
 import film from '@/film/Film.module.css';
+import CarCredit from './CarCredit';
 import GraphBox from './GraphBox';
 import Header from './Header';
 import page from './Page.module.css';
@@ -10,10 +11,10 @@ import Still from './Still';
 
 /** Scene and page colour of each project. */
 const LOOK = {
-  1: { scene: film.chase, page: page.night, light: true },
-  2: { scene: film.graph, page: page.reef, light: false },
-  3: { scene: film.week, page: page.morning, light: false },
-  4: { scene: film.coins, page: page.noon, light: true },
+  1: { scene: film.chase, page: page.night },
+  2: { scene: film.graph, page: page.reef },
+  3: { scene: film.week, page: page.morning },
+  4: { scene: film.coins, page: page.noon },
 };
 
 export default function Project({ project }: { project: ProjectData }) {
@@ -21,7 +22,7 @@ export default function Project({ project }: { project: ProjectData }) {
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   return (
     <Film>
-      <Header light={look.light} />
+      <Header light />
       <main id="main">
         <section data-stop={project.stop} className={`${film.stop} ${look.scene} ${film.alone}`}>
           <div className={film.pin}>
@@ -81,6 +82,7 @@ export default function Project({ project }: { project: ProjectData }) {
             <Link href="/#contact">Write to me</Link>
             <a href={site.github}>GitHub</a>
             <a href={site.linkedin}>LinkedIn</a>
+            <CarCredit />
           </footer>
         </div>
       </main>
