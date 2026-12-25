@@ -176,6 +176,10 @@
   font-weight: 700;
 }
 
+.note {
+  scroll-margin-bottom: 1.5rem;
+}
+
 .submit:hover {
   background: var(--ember-deep);
 }

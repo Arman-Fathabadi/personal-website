@@ -15,7 +15,8 @@ for (const file of globSync('dist/**/*.html')) {
     'script-src': ["'self'", "'wasm-unsafe-eval'", ...hashes],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:'],
-    'connect-src': ["'self'", 'data:', 'blob:'],
+    // The contact form and the visit counter, see src/data/site.ts.
+    'connect-src': ["'self'", 'data:', 'blob:', 'https://api.web3forms.com', 'https://*.goatcounter.com'],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

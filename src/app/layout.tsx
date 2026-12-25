@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Anybody, Atkinson_Hyperlegible_Next } from 'next/font/google';
+import Counter from '@/components/Counter';
 import { site } from '@/data/site';
 import './globals.css';
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        <Counter />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
       </body>
     </html>
