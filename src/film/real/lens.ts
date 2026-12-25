@@ -152,15 +152,21 @@ export function buildLens(renderer: WebGPURenderer, camera: PerspectiveCamera, o
     return vec4(c, 1);
   })();
 
+  // Pictures are developed into a target of their own and then shown, so that the last picture of one scene can melt into
+  // the first ones of the next. It also keeps every shader the same for good: a second way to the screen would prepare
+  // all of them again, right when a new scene starts.
   const pipeline = new RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   pipeline.outputNode = developed;
-  // The last picture of the scene before, melting into the first ones of the next.
-  const held = new RenderTarget(1, 1, { depthBuffer: false });
+  const target = () => new RenderTarget(1, 1, { depthBuffer: false });
+  let fresh = target();
+  let held = target();
   const hold = uniform(0);
-  const melting = new RenderPipeline(renderer);
-  melting.outputColorTransform = false;
-  melting.outputNode = vec4(mix(developed.rgb, texture(held.texture, uv()).rgb, hold), 1);
+  const freshly = texture(fresh.texture, uv());
+  const heldly = texture(held.texture, uv());
+  const screen = new RenderPipeline(renderer);
+  screen.outputColorTransform = false;
+  screen.outputNode = vec4(mix(freshly.rgb, heldly.rgb, hold), 1);
 
   const size = new Vector2();
   const at = new Vector3();
@@ -205,27 +211,32 @@ export function buildLens(renderer: WebGPURenderer, camera: PerspectiveCamera, o
       const seen = at.z < 1 ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(at.x), Math.abs(at.y)) - 1) / 0.6) : 0;
       sunAt.value.set(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5, shafts * seen);
     },
-    /** Keeps the picture as it is now, to melt it into the next scene. */
+    /** Keeps the last picture, to melt it into the next scene. */
     keep() {
-      renderer.getDrawingBufferSize(size);
-      held.setSize(size.x, size.y);
-      prepare();
-      const before = renderer.getRenderTarget();
-      renderer.setRenderTarget(held);
-      pipeline.render();
-      renderer.setRenderTarget(before);
+      [fresh, held] = [held, fresh];
+      freshly.value = fresh.texture;
+      heldly.value = held.texture;
+      hold.value = 1;
     },
-    draw() {
+    /** Takes a picture; `secretly` leaves the old one on the screen. */
+    draw(secretly = false) {
       prepare();
-      (hold.value > 0.002 ? melting : pipeline).render();
+      renderer.getDrawingBufferSize(size);
+      const canvas = renderer.getRenderTarget();
+      if (fresh.width !== size.x || fresh.height !== size.y) fresh.setSize(size.x, size.y);
+      renderer.setRenderTarget(fresh);
+      pipeline.render();
+      renderer.setRenderTarget(canvas);
+      if (!secretly) screen.render();
     },
     dispose() {
       view.dispose();
       glow.dispose();
       air.dispose();
+      fresh.dispose();
       held.dispose();
       pipeline.dispose();
-      melting.dispose();
+      screen.dispose();
     },
   };
 }

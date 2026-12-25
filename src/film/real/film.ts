@@ -217,10 +217,7 @@ export async function createRealFilm(canvas: HTMLCanvasElement, options: RealOpt
 
   const show = (index: number, melt: boolean) => {
     if (index === shown) return;
-    if (melt && shown >= 0 && !still) {
-      lens.keep();
-      lens.hold.value = 1;
-    }
+    if (melt && shown >= 0 && !still) lens.keep();
     shown = index;
     const shot = ready[index]!;
     lens.show(shot.scene, shot.film);
@@ -249,7 +246,7 @@ export async function createRealFilm(canvas: HTMLCanvasElement, options: RealOpt
       const from = SHOTS[index - 1]?.to ?? 0;
       place(0, index, clamp(t, from + 0.02, SHOTS[index].to - 0.02));
       lens.show(shot.scene, shot.film);
-      lens.keep();
+      lens.draw(true);
       ({ lastZ, travelled, speed } = keep);
       place(0, before, clampTo(before));
       lens.show(ready[before]!.scene, ready[before]!.film);
