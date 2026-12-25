@@ -43,8 +43,24 @@ jobs:
         with: { name: site, path: dist }
       - run: npm test -- --shard=${{ matrix.part }}/3
 
+  # Playwright's WebKit is Safari's engine, which every browser on an iPhone uses.
+  safari:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env: { BROWSER: webkit }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install webkit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: site, path: dist }
+      - run: npm test
+
   publish:
-    needs: test
+    needs: [test, safari]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10

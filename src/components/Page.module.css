@@ -134,6 +134,7 @@
   width: 100%;
   min-height: 3rem;
   margin-top: 0.35rem;
+  scroll-margin-block: 5rem 1rem;
   padding: 0.6rem 0.8rem;
   border: 2px solid var(--dusk);
   border-radius: 0.375rem;

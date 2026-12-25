@@ -237,7 +237,8 @@ export default function Film({ children }: { children: React.ReactNode }) {
           reach: [value(stops[0]), value(stops[stops.length - 1])],
           rooms: measure(stops, canvas.current!),
           quality: (query.get('quality') as Quality) || undefined,
-          webgl: query.has('webgl'),
+          // Where the newer way of drawing broke down, the older one may hold.
+          webgl: query.has('webgl') || take > 0,
           onLost,
           onFrame: (t, shown) => {
             seen = shown;
