@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
+import { projects } from '../src/data/projects';
 import { openFilm, pages } from './site';
 
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -53,3 +54,12 @@ for (const [width, height] of [[390, 745], [1440, 900]]) {
     expect(stops).toBeGreaterThan(20);
   });
 }
+
+test('on paper the home page is only words, on three sheets at most', async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 960 });
+  await openFilm(page);
+  await page.emulateMedia({ media: 'print' });
+  for (const { name } of projects) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(page.locator('canvas')).toBeHidden();
+  expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThan(3 * 960);
+});

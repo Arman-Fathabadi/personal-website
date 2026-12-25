@@ -56,3 +56,19 @@ test('without JavaScript every project, the letter and the email address can be 
   await expect(page.getByRole('heading', { name: 'Write to me' })).toBeVisible();
   await expect(page.getByRole('link', { name: site.email })).toBeVisible();
 });
+
+test('search engines find every page and who it is about', async ({ page, request }) => {
+  expect(await (await request.get('/robots.txt')).text()).toContain(`${site.url}/sitemap.xml`);
+  const map = await (await request.get('/sitemap.xml')).text();
+  for (const path of pages) {
+    await page.goto(path);
+    if (await page.locator('meta[name=robots][content*=noindex]').count()) {
+      expect(map).not.toContain(path);
+      continue;
+    }
+    expect(map).toContain(`<loc>${site.url}${path}</loc>`);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', site.url + path);
+    const person = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+    expect(person).toMatchObject({ '@type': 'Person', name: 'Arman Fathabadi', sameAs: [site.github, site.linkedin] });
+  }
+});

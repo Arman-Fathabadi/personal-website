@@ -110,3 +110,25 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@page {
+  margin: 1.6cm;
+}
+
+@media print {
+  body {
+    background: none;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .skip {
+    display: none;
+  }
+
+  /* A link on paper has to say where it goes. */
+  footer a[href^='http']::after {
+    content: ' ' attr(href);
+    font-weight: 400;
+  }
+}

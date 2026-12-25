@@ -23,9 +23,19 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title,
   description,
-  icons: { icon: '/brand-icon.ico' },
   openGraph: { type: 'website', title, description, images: [{ url: `/share/home.jpg?v=${process.env.SHARE_EDITION}`, width: 1200, height: 630, alt: 'The name Arman in giant letters on a salt flat at sunset, with a silver car driving towards them' }] },
   twitter: { card: 'summary_large_image' },
+};
+
+/** Tells search engines who the site is about. */
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Arman Fathabadi',
+  url: site.url,
+  sameAs: [site.github, site.linkedin],
+  description: 'Computer science student and developer',
+  affiliation: { '@type': 'CollegeOrUniversity', name: 'Toronto Metropolitan University', url: 'https://www.torontomu.ca' },
 };
 
 export const viewport: Viewport = { themeColor: '#2a0719', viewportFit: 'cover' };
@@ -38,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
       </body>
     </html>
   );

@@ -372,3 +372,58 @@
       linear-gradient(rgb(42 7 25 / 0) 40%, rgb(42 7 25 / 0.94) 58%, rgb(42 7 25) 80%);
   }
 }
+
+@media (forced-colors: active) {
+  .submit {
+    border: 2px solid;
+  }
+}
+
+/* On paper */
+@media print {
+  .section,
+  .letter {
+    padding: 0;
+    background: none;
+    color: #000;
+  }
+
+  .heading,
+  .letter .heading {
+    font-size: 1.75rem;
+  }
+
+  .opener {
+    max-width: none;
+    font-size: 1.25rem;
+  }
+
+  .job,
+  .skills,
+  .story,
+  .form {
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .second {
+    margin-top: 2rem;
+  }
+
+  .job,
+  .story section {
+    break-inside: avoid;
+  }
+
+  .form,
+  .next,
+  .credit {
+    display: none;
+  }
+
+  .links,
+  .foot {
+    padding: 1rem 0 0;
+    color: #000;
+  }
+}
