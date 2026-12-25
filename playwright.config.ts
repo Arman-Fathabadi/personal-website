@@ -1,0 +1,21 @@
+import { defineConfig } from '@playwright/test';
+
+/** The tests look at the finished site in `dist`, so run `npm run build` first. */
+export default defineConfig({
+  testDir: 'tests',
+  outputDir: 'test-results',
+  fullyParallel: true,
+  // The 3D is drawn without a graphics chip here; more pages at once would only wait for each other.
+  workers: 3,
+  timeout: 90_000,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  use: {
+    baseURL: 'http://localhost:4180',
+    // The test computers at GitHub come with Chrome.
+    channel: process.env.CI ? 'chrome' : undefined,
+    launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+  },
+  webServer: { command: 'npm run serve', url: 'http://localhost:4180', reuseExistingServer: !process.env.CI },
+});

@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the static site to `dist/`. Every push to `main` builds it and publishes it to Firebase Hosting.
+`npm run build` writes the static site to `dist/`, and `npm test` checks it in a browser (get one with `npx playwright install chromium`): links, accessibility, the keyboard, phone sizes, the 3D and the function box. Every push to `main` is built, tested and then published to Firebase Hosting. If a test fails, the live site stays as it is.
 
 ## Where things are
 
@@ -22,6 +22,7 @@ npm run dev
 | `src/data/` | Project texts, email address and links |
 | `src/app/` | Pages: home, `/projects/<name>`, `/system` (colours, type and scenes) and the not-found page |
 | `public/film/` | Models, scanned surfaces and skies for the 3D, and still pictures of each scene for visitors without 3D or JavaScript |
+| `tests/` | What has to work before anything is published |
 | `art/` | How the files in `public/film/` were made, and where they come from |
 
 What visitors type into the function box is read by a small parser in `src/film/expression.ts` and never runs as code.

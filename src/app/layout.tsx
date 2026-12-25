@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   title,
   description,
   icons: { icon: '/brand-icon.ico' },
-  openGraph: { type: 'website', title, description, images: [{ url: '/share/home.jpg?v=2', width: 1200, height: 630, alt: 'The name Arman in giant letters on a salt flat at sunset, with a silver car driving towards them' }] },
+  openGraph: { type: 'website', title, description, images: [{ url: `/share/home.jpg?v=${process.env.SHARE_EDITION}`, width: 1200, height: 630, alt: 'The name Arman in giant letters on a salt flat at sunset, with a silver car driving towards them' }] },
   twitter: { card: 'summary_large_image' },
 };
 

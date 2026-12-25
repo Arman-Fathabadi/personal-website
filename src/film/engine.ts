@@ -18,7 +18,7 @@ export type { Quality } from './shot';
 
 const FILES = '/film/';
 /** Browsers keep these files for a while: count up whenever one of them changes. */
-const EDITION = '?v=3';
+const EDITION = `?v=${process.env.FILM_EDITION}`;
 /** Metres per second the street streams past while the chase is on screen. */
 const CRUISE = 34;
 const { clamp, damp, degToRad, lerp } = MathUtils;
@@ -78,6 +78,8 @@ export type FilmOptions = {
   rooms?: (Room | undefined)[];
   /** Called after every drawn frame with the film position, and with the one on screen, which waits while a scene is loading. */
   onFrame?: (t: number, seen: number) => void;
+  /** Called when the browser takes the graphics chip away, as phones do when memory runs short. Nothing can be drawn after that. */
+  onLost?: () => void;
 };
 
 /** False for a function that has no value anywhere on the paper, checked without the scene being loaded. */
@@ -100,6 +102,11 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   const still = options.still ?? false;
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: options.webgl, powerPreference: 'high-performance' });
   await renderer.init();
+  const { onDeviceLost } = renderer;
+  renderer.onDeviceLost = (info) => {
+    onDeviceLost.call(renderer, info);
+    options.onLost?.();
+  };
   renderer.toneMapping = AgXToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;

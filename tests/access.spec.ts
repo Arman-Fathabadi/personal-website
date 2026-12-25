@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { expect, test, type Page } from '@playwright/test';
+import { openFilm, pages } from './site';
+
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+type Result = { violations: { id: string; nodes: { target: string[] }[] }[] };
+
+async function faults(page: Page) {
+  // The page itself allows no foreign scripts, so this comes in through the browser's own tools.
+  await page.evaluate(axe);
+  return page.evaluate(async () => {
+    const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+    const { violations } = (await (window as unknown as { axe: { run(o: object): Promise<Result> } }).axe.run({ runOnly: tags })) as Result;
+    return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`);
+  });
+}
+
+for (const [width, height] of [[320, 640], [390, 745], [820, 1106], [844, 390], [1440, 900]]) {
+  test(`no accessibility faults and nothing too wide at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const path of [...pages, '/no-such-page/']) {
+      await page.goto(path);
+      expect(await faults(page), path).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+for (const [width, height] of [[390, 745], [1440, 900]]) {
+  test(`the Tab key reaches everything on screen at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openFilm(page);
+    const lost: string[] = [];
+    let stops = 0;
+    for (; stops < 80; stops++) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(350);
+      const at = await page.evaluate(() => {
+        const e = document.activeElement as HTMLElement | null;
+        if (!e || e === document.body) return null;
+        const box = e.getBoundingClientRect();
+        let shown = 1;
+        for (let x: Element | null = e; x; x = x.parentElement) shown *= Number(getComputedStyle(x).opacity);
+        return { name: (e.textContent || e.id).trim().slice(0, 30), fine: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
+      });
+      if (!at) break;
+      if (!at.fine) lost.push(at.name);
+    }
+    expect(stops).toBeGreaterThan(20);
+    expect(lost).toEqual([]);
+  });
+}

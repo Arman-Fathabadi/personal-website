@@ -17,7 +17,7 @@ Install Blender as a Python package with `pip install bpy`.
 - `rooms.py` renders the shops and flats behind the windows, and `sheet.py` packs them into `rooms.webp`.
 - `surfaces.py` packs the scanned surfaces: `python -I surfaces.py scans_folder ../public/film`. It expects 1K files named like `factory_brick_diff.jpg`, `factory_brick_nor.jpg` and `asphalt_pit_lane_disp.jpg`.
 - `skies.py` packs the photographed skies and prints the light each one gives, for `src/film/day.ts`.
-- `portrait.py` cuts Arman out of the photo and works out how light from behind falls on the outline: `python -I portrait.py ../public/images/Arman.png ../public/film`.
+- `portrait.py` cuts Arman out of the photo and works out how light from behind falls on the outline: `python -I portrait.py arman.png ../public/film`.
 - `scans.py` packs the painted steel of the letters.
 - `grounds.py` makes the salt, the sand and the face of the coins. The coin needs `coin.png` from `prints.cjs`.
 - `prints.cjs` draws the face of the coin.
@@ -30,8 +30,8 @@ Shrink a finished model before copying it to `public/film`:
 
 The parked cars use `--simplify-ratio 0.06 --simplify-error 0.008`, and the police car `--simplify-ratio 0.4 --simplify-error 0.0008`, both without the last three options.
 
-Browsers keep the finished files for a while, so count up `EDITION` in `src/film/engine.ts` whenever one changes.
+Browsers keep the finished files for good. `next.config.mjs` works out a new address for them whenever one changes, so there is nothing to count up.
 
 ## Still pictures
 
-`still-0-wide.webp` and the others show each stop before the 3D loads and where it can't run. `wide` and `square` are the film itself at 1600 × 1000 and 1300 × 1300 (About, number 5: 1500 × 1125), in high quality with `still` on. `tall`, `tablet` and `low` are for phones, upright tablets and phones on their side. There `src/film/fit.ts` moves the picture into the room that the words leave, so take those from the real page with its words, menu and shades made invisible: 390 × 745, 820 × 1106 and 844 × 390, with `?quality=high` and reduced motion. Contact is number 7. Number 6, the evening behind Experience, has no picture: there the page is plain ember. Take them again when a scene or the camera changes, or the picture jumps when the 3D takes over, and count up `?v=` in `src/components/Still.tsx`.
+`still-0-wide.webp` and the others show each stop before the 3D loads and where it can't run. `wide` and `square` are the film itself at 1600 × 1000 and 1300 × 1300 (About, number 5: 1500 × 1125), in high quality with `still` on. `tall`, `tablet` and `low` are for phones, upright tablets and phones on their side. There `src/film/fit.ts` moves the picture into the room that the words leave, so take those from the real page with its words, menu and shades made invisible: 390 × 745, 820 × 1106 and 844 × 390, with `?quality=high` and reduced motion. Contact is number 7. Number 6, the evening behind Experience, has no picture: there the page is plain ember. Take them again when a scene or the camera changes, or the picture jumps when the 3D takes over.

@@ -1,6 +1,6 @@
 """Prepares the cut-out photo for the film.
 
-    python -I portrait.py ../public/images/Arman.png ../public/film
+    python -I portrait.py arman.png ../public/film
 
 `arman.webp` is the photo with a clean edge. `arman-form.webp` says how light falls on it: red and green are the slope of a
 softly rounded shape with the same outline, blue is how close the edge is, so that light from behind can creep round it.
