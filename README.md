@@ -1,6 +1,6 @@
 # Arman Fathabadi's website
 
-One continuous 3D shot: scrolling drives a car down a single road, past the letters of my name, through a night chase, over rice terraces shaped by a function you type, along a harbour that stacks a week of study hours, past a budget in gold coins, to the contact page at sunset.
+One continuous 3D shot: scrolling drives a car down a single road, past the letters of my name and through a night chase. Its tail light becomes the curve on a desk calculator that types by itself, the squared paper becomes a week in PrepTime that fills with tasks, and the circle on today becomes a gold coin of Budget Wizer. The car then drives on to the contact page at sunset.
 
 Live at [arman-fathabadi.web.app](https://arman-fathabadi.web.app).
 

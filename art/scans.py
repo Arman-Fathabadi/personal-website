@@ -11,7 +11,6 @@ from PIL import Image
 #        name on the site   names on Poly Haven, one below the other   pixels  quality
 SCANS = {
     'paint': (['rusty_painted_metal'], 1024, 80),
-    'land': (['leafy_grass', 'brown_mud_leaves_01', 'concrete_wall_008'], 512, 76),
 }
 
 

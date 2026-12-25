@@ -6,7 +6,7 @@ The site never loads this folder. It uses the finished files in `public/film`.
 
 The silver car (`coupe.glb`) is changed from [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group GmbH, © 2024, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Every page that shows it must name the author, link the licence and say that it was changed. Changes: Khronos and 3D Commerce logos taken off, ARMAN plate added, scaled to 95%, engine and underside removed, new materials.
 
-The scanned asphalt, brick, concrete, plaster, paving, painted steel, grass and mud, the five skies and the three trees are from [Poly Haven](https://polyhaven.com/license) (CC0, no credit needed). Their names are at the top of `surfaces.py`, `scans.py`, `skies.py` and `trees.py`. Everything else is original work.
+The scanned asphalt, brick, concrete, plaster, paving and painted steel, and the three skies are from [Poly Haven](https://polyhaven.com/license) (CC0, no credit needed). Their names are at the top of `surfaces.py`, `scans.py` and `skies.py`. Everything else is original work.
 
 ## How the files are made
 
@@ -17,10 +17,10 @@ Install Blender as a Python package with `pip install bpy`.
 - `rooms.py` renders the shops and flats behind the windows, and `sheet.py` packs them into `rooms.webp`.
 - `surfaces.py` packs the scanned surfaces: `python -I surfaces.py scans_folder ../public/film`. It expects 1K files named like `factory_brick_diff.jpg`, `factory_brick_nor.jpg` and `asphalt_pit_lane_disp.jpg`.
 - `skies.py` packs the photographed skies and prints the light each one gives, for `src/film/day.ts`.
-- `scans.py` packs the painted steel of the letters and containers, and the grass, mud and concrete of the terraces.
+- `scans.py` packs the painted steel of the letters.
 - `grounds.py` makes the salt, the sand and the face of the coins. The coin needs `coin.png` from `prints.cjs`.
-- `trees.py` renders the trees on the terraces as flat pictures.
-- `prints.cjs` draws the lettering for the containers and the coin. `marks.webp` is `containers.png` saved as WebP at quality 70.
+- `prints.cjs` draws the face of the coin.
+- `apps.cjs` draws what is printed on the calculator and on PrepTime's week, from `src/film/keys.ts` and `src/film/tasks.ts`, and the shadow of the window: `node apps.cjs fonts_folder out_folder`. It expects Atkinson Hyperlegible Next and Geist (both SIL Open Font License) as `atkinson.woff2` and `geist.woff2`. The pictures are saved as grey WebP: `keys` and `week` at quality 60, `window` at 72.
 - `textures.py` makes the puddle, raindrop and spray pictures with numpy and scipy. Its asphalt has been replaced by the scan.
 
 Shrink a finished model before copying it to `public/film`:

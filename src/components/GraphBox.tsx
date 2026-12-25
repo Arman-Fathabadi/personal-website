@@ -12,7 +12,7 @@ const EXAMPLES = [
   { name: 'Waves', text: 'sin(x + t) + cos(y / 2)' },
 ];
 
-/** Where visitors type the function that the ground takes the shape of. */
+/** Where visitors type the function that the calculator draws. */
 export default function GraphBox() {
   const film = useFilm();
   const [text, setText] = useState(FIRST_GRAPH);
@@ -23,7 +23,7 @@ export default function GraphBox() {
   const draw = (value: string) => {
     try {
       const graph = parse(value);
-      setError(film.plot(graph) ? '' : 'That has no value anywhere on this ground. Try another function.');
+      setError(film.plot(graph) ? '' : 'That has no value anywhere on this paper. Try another function.');
     } catch (e) {
       if (!(e instanceof ExpressionError)) throw e;
       setError(e.message);
@@ -43,14 +43,14 @@ export default function GraphBox() {
 
   return (
     <form
-      className={styles.graphBox}
+      className={`${styles.live} ${styles.graphBox}`}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         now(text);
       }}
     >
-      <label htmlFor="graph">Height of the ground at x and y</label>
+      <label htmlFor="graph">Your function of x and y</label>
       <input
         id="graph"
         className={styles.input}

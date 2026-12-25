@@ -6,9 +6,11 @@
   --ember-deep: #6b0a2b;
   --amber: #ffbe59; /* the about page, matched to the photo's background */
   --midnight: #070b26; /* FatalChase */
-  --reef: #04262e; /* Scientific Calculator */
-  --morning: #cde9f2; /* PrepTime */
-  --ink: #0b2f42; /* text on morning */
+  --sky: #b4dcff; /* Scientific Calculator, the function keys of the app */
+  --key: #ffa532; /* its operator keys, the main button there */
+  --board: #f1f1f6; /* PrepTime */
+  --today: #1f56e0; /* the circle on today, the main button there */
+  --ink: #0b2540; /* text on both */
   --noon: #0b3aa6; /* Budget Wizer */
   --stop: #b3122c; /* error messages, nothing else */
   --gutter: clamp(1.25rem, 4vw, 3.5rem);

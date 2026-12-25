@@ -13,8 +13,6 @@ from PIL import Image
 #        file on Poly Haven                      where its sun goes, in degrees right of the road
 SKIES = {
     'sunset': ('belfast_sunset_puresky', -10),
-    'dawn': ('citrus_orchard_road_puresky', 50),
-    'morning': ('kloofendal_48d_partly_cloudy_puresky', 118),
     'noon': ('rustig_koppie_puresky', 215),
     'last': ('qwantani_sunset_puresky', 0),
 }

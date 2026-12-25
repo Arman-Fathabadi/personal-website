@@ -49,15 +49,15 @@ export const projects: Project[] = [
     kind: 'A graphing calculator in Java',
     when: 'January to February 2026',
     summary:
-      'Type a function of x and y, and the ground takes its shape. My Java version reads functions the same way and avoids rounding errors.',
+      'My calculator does sums, trigonometry, matrices and graphs in one window, all in plain Java. This one draws in 3D: type a function of x and y, and the paper takes its shape.',
     about:
-      'A Java graphing calculator with its own expression parser and a BigDecimal math engine that avoids rounding errors. Try it live or read how it was built.',
+      'A Java graphing calculator with its own expression parser, a keypad that works in decimal and 80 passing parser tests. Try it live or read how it was built.',
     source: 'https://github.com/Arman-Fathabadi/Scientific-Calculator',
     demo: 'https://scientific-calculator-one-ebon.vercel.app',
     built: [
-      'A math engine on BigDecimal, so long calculations don’t pick up rounding errors.',
+      'Keypad sums on BigDecimal with 15 digits, so 0.1 + 0.2 is exactly 0.3. Logarithms, powers and graphs use ordinary doubles, which are fast enough to redraw while you zoom.',
       'A parser for nested expressions, built on the shunting-yard algorithm.',
-      'More than 50 unit-tested edge cases.',
+      '80 tests for the parser, from nested brackets to typing mistakes. All of them pass.',
       'Graphs drawn with Graphics2D, with a grid that adapts as you zoom.',
     ],
     why: 'In my calculus courses, ordinary calculators lost precision on long calculations. I wanted one that puts accuracy first.',
@@ -72,20 +72,20 @@ export const projects: Project[] = [
     kind: 'A study planner that writes your schedule',
     when: 'December 2025 to now',
     summary:
-      'PrepTime turns a student’s tasks and deadlines into a weekly plan. An AI service in Python writes the schedule, and a Next.js calendar shows it.',
+      'Fill in one good week, and PrepTime plans the next three. A Python service learns the pattern of your week, and a Next.js calendar shows the plan.',
     about:
-      'A study planner that turns tasks and deadlines into a weekly schedule, built with Next.js, FastAPI and a Hugging Face model. How it was built and the source code.',
+      'A study planner that learns the pattern of one good week and plans the next three, built with Next.js and FastAPI. How it was built and the source code.',
     source: 'https://github.com/Arman-Fathabadi/Preptime-updated',
     built: [
-      'A schedule generator that orders tasks by priority and deadline.',
+      'A planner that takes one week as its pattern and fills the next three with the same rhythm.',
       'A calendar that stays quick with more than 50 tasks on it.',
-      'A FastAPI service that runs a Hugging Face model in the background.',
-      'A Pomodoro timer that keeps its place when you reload the page.',
+      'A FastAPI service in Python that finds your working hours, breaks and best times of day in that week.',
+      'A focus timer that follows the task’s own times, so it is still right after you reload the page.',
     ],
     why: 'Students lose time deciding what to work on next. PrepTime makes that plan for them and keeps it in one place with their tasks and timer.',
     hard: 'The schedule arrives from a separate Python service while the calendar keeps changing. The two had to stay in step without redrawing the whole page each time.',
     learned: 'How to lead the architecture of a project, use the Next.js App Router well, and run a Python service in a serverless setup.',
-    tech: ['Next.js', 'TypeScript', 'Zustand', 'FastAPI', 'Hugging Face'],
+    tech: ['Next.js', 'TypeScript', 'Python', 'FastAPI'],
   },
   {
     slug: 'budget-wizer',

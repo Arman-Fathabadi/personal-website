@@ -26,13 +26,13 @@
   color: var(--salt);
 }
 
-.reef {
-  background: var(--reef);
-  color: var(--salt);
+.sky {
+  background: var(--sky);
+  color: var(--ink);
 }
 
-.morning {
-  background: var(--morning);
+.board {
+  background: var(--board);
   color: var(--ink);
 }
 

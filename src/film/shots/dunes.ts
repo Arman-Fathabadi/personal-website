@@ -1,12 +1,13 @@
-import { Euler, Group, InstancedMesh, LatheGeometry, MathUtils, Matrix4, Mesh, Quaternion, Scene, Vector2, Vector3, Vector4 } from 'three/webgpu';
+import { Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, Quaternion, Scene, Vector2, Vector3, Vector4, type PerspectiveCamera } from 'three/webgpu';
 import {
-  Fn, abs, atan, clamp, cross, dFdx, dFdy, dot, float, fract, fwidth, length, max, mix, normalLocal, normalize, positionGeometry, positionWorld, sign, smoothstep, step, texture,
-  uniform, varying, vec2, vec3,
+  Fn, abs, clamp, float, length, max, mix, normalLocal, normalize, positionWorld, smoothstep, texture,
+  uniform, vec2, vec3,
 } from 'three/tsl';
 import { random } from '../random';
 import { buildDust } from '../air';
 import { buildCar, HERO, poseCar } from '../cars';
-import { buildDay, outdoors, type Air } from '../day';
+import { buildCoin, COIN_AWAY, COIN_SIZE, faceTowards } from '../coin';
+import { buildDay, outdoors } from '../day';
 import { live } from '../light';
 import type { MakeShot, Shot } from '../shot';
 import { graded, ground as sheet } from '../solid';
@@ -123,53 +124,10 @@ export const makeDunes: MakeShot = async (kit) => {
 
   /* Coins */
   const h = THICK / 2;
-  const r = RADIUS;
-  const profile = [[0, -h + 0.06], [r * 0.9, -h + 0.06], [r * 0.925, -h], [r * 0.975, -h], [r, -h + 0.07], [r, h - 0.07], [r * 0.975, h], [r * 0.925, h], [r * 0.9, h - 0.06], [0, h - 0.06]];
-  const disc = new LatheGeometry(profile.map(([x, y]) => new Vector2(x, y)), small ? 48 : 96).toNonIndexed();
-  disc.computeVertexNormals();
-  const local = varying(positionGeometry, 'vCoin');
-  const gold = (() => {
-    const round = normalize(normalLocal);
-    // Which way the coin's own axes point, worked out from how its picture lies on the screen.
-    const uv = vec2(local.x, local.z).div(r * 2).add(0.5);
-    const dp1 = dFdx(p);
-    const dp2 = dFdy(p);
-    const d1 = dFdx(uv);
-    const d2 = dFdy(uv);
-    const a = cross(dp2, round);
-    const b = cross(round, dp1);
-    const tx = a.mul(d1.x).add(b.mul(d2.x));
-    const ty = a.mul(d1.y).add(b.mul(d2.y));
-    const scale = max(dot(tx, tx), dot(ty, ty)).max(1e-12).inverseSqrt();
-    const lying = step(h - 0.075, abs(local.y)).mul(smoothstep(r * 0.985, r * 0.97, length(local.xz))).toVar();
-    // The relief ends where the rim of the model begins.
-    const print = texture(face, vec2(local.x, local.z.mul(sign(local.y).negate())).div(r * 2.0).add(0.5)).toVar();
-    const slope = print.rg.mul(2).sub(1).mul(vec2(1, sign(local.y).negate())).mul(1.7).mul(lying);
-    const turn = atan(local.z, local.x).mul(150 / Math.PI / 2);
-    const fine = smoothstep(0.7, 0.25, fwidth(turn));
-    const reed = fract(turn).sub(0.5);
-    const edge = lying.oneMinus().mul(step(abs(local.y), h - 0.1)).toVar();
-    const around = normalize(cross(vec3(0, 1, 0), round).add(1e-5));
-    const scratch = texture(asphalt, vec2(local.x.add(local.y.mul(3)), local.z).div(1.7)).rgb;
-    const bent = normalize(
-      round.add(tx.mul(scale).mul(slope.x.add(scratch.r.sub(0.5).mul(0.05)))).add(ty.mul(scale).mul(slope.y.add(scratch.g.sub(0.5).mul(0.05))))
-        .add(around.mul(reed.mul(2.2).mul(edge).mul(fine))),
-    );
-    const groove = edge.mul(mix(0.6, smoothstep(0.05, 0.4, abs(reed)).oneMinus().mul(0.75), fine));
-    const recess = lying.mul(smoothstep(0.75, 0.25, print.b)).mul(0.28);
-    const smudge = texture(street, vec2(p.x.add(s), p.y).div(5)).r;
-    // Where two coins touch it is dark.
-    const gap = smoothstep(h - 0.09, h + 0.02, abs(local.y)).mul(lying.oneMinus()).mul(0.55);
-    // Gold keeps its own colour even under a deep blue sky.
-    const warm: Air = { ...day.air, gleam: (q_, n_, r_) => { const c = day.air.gleam(q_, n_, r_); return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.62); } };
-    const m = outdoors(warm, {
-      color: mix(vec3(1, 0.66, 0.22), vec3(0.72, 0.39, 0.1), clamp(recess.add(smudge.mul(0.35)), 0, 1)),
-      rough: clamp(float(0.24).add(scratch.b.mul(0.14)).add(smudge.mul(0.16)), 0.1, 0.8), metal: float(1), normal: bent,
-      open: groove.oneMinus().mul(gap.oneMinus()).mul(recess.oneMinus()).mul(smoothstep(-0.5, 3, p.y).mul(0.3).add(0.7)),
-    });
-
-    return m;
-  })();
+  const smudge = texture(street, vec2(p.x.add(s), p.y).div(5)).r;
+  const { shape: disc, material: gold } = buildCoin(day.air, { face, asphalt }, {
+    radius: RADIUS, thick: THICK, sides: small ? 48 : 96, smudge, open: smoothstep(-0.5, 3, p.y).mul(0.3).add(0.7),
+  });
 
   type Coin = { home: Vector3; start: Vector3; spin: Euler; turn: number; wait: number };
   const rnd = random(41);
@@ -195,15 +153,26 @@ export const makeDunes: MakeShot = async (kit) => {
   const v = new Vector3();
   const one = new Vector3(1, 1, 1);
   // One coin leans against the tallest stack and shows its face, another lies half buried.
-  const lean = (index: number, spot: Vector3, towards: Vector3, turn: number) => {
-    // The top of the design points up the slope, turned a little as if it had rolled there.
-    const face_ = towards.normalize();
-    const down = new Vector3().addScaledVector(face_, face_.y).sub(up).normalize().applyAxisAngle(face_, turn);
-    m.makeBasis(v.crossVectors(face_, down), face_, down).setPosition(spot);
-    mesh.setMatrixAt(index, m);
+  const lying = new Matrix4().setPosition(COINS_X - 7.6, 0.05, COINS_AT - 17);
+  lying.multiply(new Matrix4().makeRotationFromQuaternion(faceTowards(new Vector3(-0.1, 0.96, 0.2), 1.1)));
+  mesh.setMatrixAt(coins.length + 1, lying);
+  const resting = { at: new Vector3(COINS_X + 5.1, 2.9, COINS_AT + 4.3), turn: faceTowards(new Vector3(-0.4, 0.42, 0.9), -0.22) };
+  /** The coin that comes over from the calendar flies ahead and takes its place against the tallest stack. */
+  const arrive = (t: number, z: number, camera: PerspectiveCamera) => {
+    const k = ease(t, 3.43, 3.66);
+    camera.getWorldDirection(v);
+    const back = v.clone().negate();
+    v.multiplyScalar(COIN_AWAY).add(camera.position);
+    v.z += z;
+    v.lerp(resting.at, k * k);
+    v.y += Math.sin(k * Math.PI) * 16;
+    q.copy(faceTowards(back, 0)).slerp(resting.turn, k);
+    q.premultiply(flat.setFromAxisAngle(up, k * Math.PI * 4));
+    const size = COIN_SIZE / RADIUS;
+    mesh.setMatrixAt(coins.length, m.compose(v, q, one.setScalar(lerp(size, 1, k))));
+    one.setScalar(1);
+    mesh.instanceMatrix.needsUpdate = true;
   };
-  lean(coins.length, new Vector3(COINS_X + 5.1, 2.9, COINS_AT + 4.3), new Vector3(-0.4, 0.42, 0.9), -0.22);
-  lean(coins.length + 1, new Vector3(COINS_X - 7.6, 0.05, COINS_AT - 17), new Vector3(-0.1, 0.96, 0.2), 1.1);
   /** `sorted` runs from 0, all coins in the air, to 1, the finished chart. */
   const settle = (sorted: number) => {
     coins.forEach((c, i) => {
@@ -234,7 +203,7 @@ export const makeDunes: MakeShot = async (kit) => {
       exposure: 0.74, balance: [1, 1, 1], color: 1.12, contrast: 0.7, shadows: [0.97, 0.98, 1.05], lights: [1.02, 1, 0.97],
       bloom: 0.14, corners: 0.35, sharp: 140, bokeh: 0.4, shafts: 0,
     },
-    place({ t: film_, z, dt, drive: d, travelled, speed }) {
+    place({ t: film_, z, dt, drive: d, travelled, speed, camera }) {
       drive.value = z;
       far.position.z = -z;
       foot.value.set(d.x, 0);
@@ -244,6 +213,7 @@ export const makeDunes: MakeShot = async (kit) => {
       hero.brake.value = 0.2;
       const next = ease(film_, 3.38, 3.94);
       if (next !== sorted) settle((sorted = next));
+      arrive(film_, z, camera);
       day.aimSun(8, lerp(-16, COINS_AT - z - 14, ease(film_, 3.5, 3.75)), 44);
     },
     dispose() {},

@@ -76,6 +76,14 @@
   color: var(--salt);
 }
 
+.film[data-bright]:not([data-scene='0']) .top {
+  color: var(--ink);
+}
+
+.film[data-bright] .control {
+  color: var(--ink);
+}
+
 .film[data-covered] .controls {
   display: none;
 }
@@ -118,8 +126,12 @@
 
 /* Colours of the shade behind words. */
 .graph {
-  --air: 20 38 34;
-  --shade: 9 32 28;
+  --fg: var(--ink);
+  --button: var(--key);
+  --button-over: #ffb85c;
+  --button-text: var(--ink);
+  --air: 160 212 246;
+  --shade: 172 218 248;
 }
 
 .coins {
@@ -128,7 +140,12 @@
 }
 
 .week {
-  --shade: 16 48 78;
+  --fg: var(--ink);
+  --button: var(--today);
+  --button-over: #1746c0;
+  --button-text: #fff;
+  --air: 247 211 189;
+  --shade: 250 219 199;
 }
 
 /* The about page slides over this one, so nothing has to travel. */
@@ -199,20 +216,14 @@
   padding-top: max(6rem, 16vh);
 }
 
-/* A little light behind the dark menu of the opening, and shade behind the light one over the morning's clouds. */
-.opening .pin::after,
-.week .pin::after {
+/* A little light behind the dark menu of the opening. */
+.opening .pin::after {
   content: '';
   position: absolute;
   inset: 0 0 auto;
   height: 6rem;
   pointer-events: none;
   background: linear-gradient(rgb(255 196 166 / 0.7), rgb(255 196 166 / 0));
-}
-
-.week .pin::after {
-  height: 7rem;
-  background: linear-gradient(rgb(var(--shade) / 0.75), rgb(var(--shade) / 0));
 }
 
 /* Shade behind words, in the colours of the scene. */
@@ -234,13 +245,11 @@
 }
 
 .graph .words::before {
-  background:
-    linear-gradient(rgb(var(--air) / 0.9), rgb(var(--air) / 0) 7rem),
-    radial-gradient(ellipse 68% 108% at 0% 100%, rgb(var(--shade) / 0.96) 50%, rgb(var(--shade) / 0));
+  background: radial-gradient(ellipse 56% 100% at 0% 100%, rgb(var(--shade) / 0.8) 30%, rgb(var(--shade) / 0));
 }
 
 .week .words::before {
-  background: radial-gradient(ellipse 52% 90% at 0% 18%, rgb(var(--shade) / 0.88) 40%, rgb(var(--shade) / 0));
+  background: radial-gradient(ellipse 48% 90% at 0% 18%, rgb(var(--shade) / 0.7) 30%, rgb(var(--shade) / 0));
 }
 
 .coins .words::before {
@@ -314,18 +323,21 @@
   font-weight: 700;
 }
 
-/* The function visitors type. It appears once the 3D runs, in space kept free for it. */
-.graphBox {
+/* What visitors can play with. It appears once the 3D runs, in space kept free for it. */
+.live {
   visibility: hidden;
-  width: min(100%, 30rem);
 }
 
-.ready .graphBox {
+.ready .live {
   visibility: visible;
 }
 
-.flat .graphBox {
+.flat .live {
   display: none;
+}
+
+.graphBox {
+  width: min(100%, 30rem);
 }
 
 .graphBox label {
@@ -338,19 +350,20 @@
   min-height: 3.25rem;
   margin-top: 0.4rem;
   padding: 0.5rem 0.9rem;
-  border: 2px solid var(--salt);
+  border: 2px solid var(--ink);
   border-radius: 0.375rem;
-  background: var(--salt);
-  color: var(--reef);
+  background: #fff;
+  color: var(--ink);
   font: 700 1.375rem / 1.3 var(--font-atkinson), sans-serif;
 }
 
 .input[aria-invalid='true'] {
-  border-color: #ff9a7d;
+  border-color: var(--stop);
 }
 
 .problem {
-  color: #ffc2ae;
+  color: #8f0d23;
+  font-weight: 700;
 }
 
 .problem:not(:empty) {
@@ -367,21 +380,44 @@
 .examples button {
   min-height: 2.75rem;
   padding: 0.35rem 0.9rem;
-  border: 2px solid rgb(255 243 222 / 0.55);
+  border: 2px solid rgb(11 37 64 / 0.65);
   border-radius: 0.375rem;
-  background: rgb(4 38 46 / 0.6);
-  color: var(--salt);
 }
 
 .examples button:hover {
-  border-color: var(--salt);
+  border-color: var(--ink);
 }
 
 .examples button[aria-pressed='true'] {
-  border-color: var(--salt);
-  background: var(--salt);
-  color: var(--reef);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
   font-weight: 700;
+}
+
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.planButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem 0.5rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.375rem;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.planButton:hover {
+  background: var(--ink);
+  color: #fff;
 }
 
 /* Last scene: the letter sits on the left, the car and the sun on the right. */
@@ -468,7 +504,7 @@
   .graph .words::before {
     background:
       linear-gradient(rgb(var(--air) / 0.95) 2rem, rgb(var(--air) / 0) 8rem),
-      linear-gradient(to top, rgb(var(--shade) / 0.97) 48%, rgb(var(--shade) / 0) 74%);
+      linear-gradient(to top, rgb(var(--shade) / 0.97) 53%, rgb(var(--shade) / 0) 66%);
   }
 
   .contact {

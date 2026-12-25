@@ -1,4 +1,6 @@
 import type { Film } from './engine';
+import { TYPED } from './keys';
+import { landedAt } from './landing';
 import { during, soft } from './shot';
 
 /** The sounds of the film, made from oscillators and noise. Nothing is downloaded and nothing plays by itself. */
@@ -31,7 +33,7 @@ export function createSound() {
     o.start();
     return o;
   };
-  // Four seconds of soft noise, looped at different places, for rain, wind, water and tyres.
+  // Four seconds of soft noise, looped at different places, for rain, wind, tyres, keys and falling blocks.
   const hiss = ctx.createBuffer(2, ctx.sampleRate * 4, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
     const data = hiss.getChannelData(c);
@@ -87,7 +89,7 @@ export function createSound() {
     tone(wail, 'triangle', i ? 0.21 : 0.27);
     return g;
   });
-  /* Wind over open land, and water against the quay */
+  /* Wind over open land */
   const wind = gain(master);
   const gust = filter(wind, 'bandpass', 380, 0.8);
   noise(gust, 3.1, 0.5);
@@ -96,14 +98,20 @@ export function createSound() {
   sway.gain.value = 170;
   sway.connect(gust.frequency);
   tone(sway, 'sine', 0.13);
-  const water = gain(master);
-  const lap = gain(water, 0.6);
-  noise(filter(lap, 'lowpass', 620), 1.9, 0.7);
-  const swell = gain(ctx.destination);
-  swell.disconnect();
-  swell.gain.value = 0.35;
-  swell.connect(lap.gain);
-  tone(swell, 'sine', 0.21);
+  /* A short knock: high for a key of the calculator, low for a task that lands on the week */
+  const knock = (hz: number, loud: number, length: number) => {
+    const now = ctx.currentTime;
+    const g = gain(master);
+    g.gain.setValueAtTime(loud, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + length);
+    const n = ctx.createBufferSource();
+    n.buffer = hiss;
+    n.connect(filter(g, 'bandpass', hz, 1.6));
+    n.start(now, Math.random() * 3, length);
+    n.onended = () => g.disconnect();
+  };
+  let pressed = 0;
+  let landed = 0;
 
   let on = false;
   let hushed = false;
@@ -143,8 +151,14 @@ export function createSound() {
       to(slide.gain, slip * (chase > 0.4 ? 0.12 : 0.4));
       to(rain.gain, 0.34 * chase, 0.3);
       sirens.forEach((g, i) => to(g.gain, (i ? 0.1 : 0.14) * during(t, 0.6, 0.98, 1.1, 1.5), 0.3));
-      to(water.gain, 0.3 * during(t, 2.4, 2.7, 3.2, 3.5), 0.3);
-      to(wind.gain, 0.32 * (1 - chase) * (1 - 0.6 * during(t, 2.4, 2.7, 3.2, 3.5)) * (0.7 + 0.3 * soft(t, 3.4, 3.8)), 0.3);
+      // The calculator and the week are indoors: hardly any wind, but keys and tasks can be heard.
+      to(wind.gain, 0.32 * (1 - chase) * (1 - 0.88 * during(t, 1.5, 1.62, 3.34, 3.5)) * (0.7 + 0.3 * soft(t, 3.4, 3.8)), 0.3);
+      const keys = TYPED.filter(([at]) => t >= at).length;
+      if (keys > pressed && t < 2) knock(2600, 0.5, 0.05);
+      pressed = keys;
+      const tasks = landedAt(t);
+      if (tasks > landed && t < 3.1) knock(240 + Math.random() * 160, 0.8, 0.11);
+      landed = tasks;
     },
     stop() {
       void ctx.close();

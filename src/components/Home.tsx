@@ -9,6 +9,7 @@ import ContactForm from './ContactForm';
 import GraphBox from './GraphBox';
 import Header from './Header';
 import page from './Page.module.css';
+import PlanButton from './PlanButton';
 import Still from './Still';
 
 const SCENES = { 1: film.chase, 2: film.graph, 3: film.week, 4: film.coins };
@@ -92,6 +93,7 @@ export default function Home() {
                   </p>
                 )}
                 {p.stop === 2 && <GraphBox />}
+                {p.stop === 3 && <PlanButton />}
                 <div className={film.actions}>
                   <Link href={`/projects/${p.slug}`} className={film.button}>
                     How I built it

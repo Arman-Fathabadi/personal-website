@@ -17,18 +17,20 @@ const colors = [
   { name: 'Ember', token: '--ember', on: '--salt', use: 'The letters, main buttons, experience' },
   { name: 'Amber', token: '--amber', on: '--dusk', use: 'The about page' },
   { name: 'Midnight', token: '--midnight', on: '--salt', use: 'FatalChase' },
-  { name: 'Reef', token: '--reef', on: '--salt', use: 'Scientific Calculator' },
-  { name: 'Morning', token: '--morning', on: '--ink', use: 'PrepTime' },
+  { name: 'Sky', token: '--sky', on: '--ink', use: 'Scientific Calculator' },
+  { name: 'Key', token: '--key', on: '--ink', use: 'Its main button' },
+  { name: 'Board', token: '--board', on: '--ink', use: 'PrepTime' },
+  { name: 'Today', token: '--today', on: '#fff', use: 'Its main button' },
   { name: 'Noon', token: '--noon', on: '#fff', use: 'Budget Wizer' },
-  { name: 'Ink', token: '--ink', on: '#fff', use: 'Text on morning' },
+  { name: 'Ink', token: '--ink', on: '#fff', use: 'Text on sky, key and board' },
   { name: 'Stop', token: '--stop', on: '#fff', use: 'Error messages, nothing else' },
 ];
 
-const scenes = ['Opening, sunset', 'FatalChase, midnight', 'Scientific Calculator, dawn', 'PrepTime, morning', 'Budget Wizer, noon', 'Contact, last sunset'];
+const scenes = ['Opening, sunset', 'FatalChase, midnight', 'Scientific Calculator, daylight', 'PrepTime, evening', 'Budget Wizer, noon', 'Contact, last sunset'];
 
 const rules = [
   'The camera is the only big effect. Text never slides, bounces or fades in by itself.',
-  'Every stop has its own sky, and its page takes a colour from it.',
+  'Every project has a scene made from the project itself, and its page takes a colour from it.',
   'Text shows only while the camera rests, in one corner, over a calm part of the picture.',
   'Rounded corners mean you can press it or type in it. Everything else is square.',
   'The very wide headings name things. Sentences use the narrower ones.',
@@ -42,7 +44,7 @@ export default function SystemPage() {
       <main id="main" className={styles.main}>
         <h1 className={page.heading}>Design system</h1>
         <p className={`${page.large} ${styles.lead}`}>
-          One road, one car and six skies. These are the parts this site is made of, shown with their live values.
+          One shot through six scenes. These are the parts this site is made of, shown with their live values.
         </p>
 
         <h2 className={page.subheading}>Colour</h2>

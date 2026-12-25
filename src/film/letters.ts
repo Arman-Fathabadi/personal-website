@@ -82,12 +82,3 @@ export function buildLetters(rows: string[], gate: number, height: number, depth
   });
   return { group, left, width, height: y };
 }
-
-/** One standing letter for signs, centred on x = 0 with its foot at y = 0. */
-export function buildLetter(letter: string, height: number, depth: number, material: Material) {
-  const s = height / CAP_HEIGHT;
-  const geometry = new ExtrudeGeometry(glyphShapes(glyphs[letter].d), { depth: depth / s, bevelEnabled: false, curveSegments: 8 });
-  geometry.translate(-glyphs[letter].w / 2, 0, -depth / s / 2);
-  geometry.scale(s, s, s);
-  return new Mesh(geometry, material);
-}

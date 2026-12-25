@@ -42,8 +42,9 @@
   line-height: 1.35;
 }
 
-/* Salt and morning are close to the page's white. */
-.colors li:nth-child(2) {
+/* Salt and board are close to the page's white. */
+.colors li:nth-child(2),
+.colors li:nth-child(8) {
   outline: 2px solid var(--dusk);
   outline-offset: -2px;
 }

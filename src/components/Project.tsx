@@ -7,13 +7,17 @@ import CarCredit from './CarCredit';
 import GraphBox from './GraphBox';
 import Header from './Header';
 import page from './Page.module.css';
+import PlanButton from './PlanButton';
 import Still from './Still';
+
+/** The scenes with the silver car, which has to be credited wherever it shows. */
+const CAR = [1, 4];
 
 /** Scene and page colour of each project. */
 const LOOK = {
   1: { scene: film.chase, page: page.night },
-  2: { scene: film.graph, page: page.reef },
-  3: { scene: film.week, page: page.morning },
+  2: { scene: film.graph, page: page.sky },
+  3: { scene: film.week, page: page.board },
   4: { scene: film.coins, page: page.noon },
 };
 
@@ -22,7 +26,7 @@ export default function Project({ project }: { project: ProjectData }) {
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   return (
     <Film>
-      <Header light />
+      <Header light={CAR.includes(project.stop)} />
       <main id="main">
         <section data-stop={project.stop} className={`${film.stop} ${look.scene} ${film.alone}`}>
           <div className={film.pin}>
@@ -33,6 +37,7 @@ export default function Project({ project }: { project: ProjectData }) {
                 {project.kind}, {project.when}
               </p>
               {project.stop === 2 && <GraphBox />}
+              {project.stop === 3 && <PlanButton />}
               <div className={film.actions}>
                 {project.demo && (
                   <a href={project.demo} className={film.button}>
@@ -82,7 +87,7 @@ export default function Project({ project }: { project: ProjectData }) {
             <Link href="/#contact">Write to me</Link>
             <a href={site.github}>GitHub</a>
             <a href={site.linkedin}>LinkedIn</a>
-            <CarCredit />
+            {(CAR.includes(project.stop) || CAR.includes(next.stop)) && <CarCredit />}
           </footer>
         </div>
       </main>

@@ -1,5 +1,5 @@
-import { MathUtils, Mesh, Scene, SpotLight, SRGBColorSpace, Vector4 } from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { BoxGeometry, MathUtils, Mesh, MeshBasicNodeMaterial, Scene, SpotLight, SRGBColorSpace, Vector4 } from 'three/webgpu';
+import { uniform, vec3, vec4 } from 'three/tsl';
 import { random } from '../random';
 import { buildNightSky, buildRain, buildSpray } from '../air';
 import { buildCar, buildParked, HERO, poseCar, type CarParts } from '../cars';
@@ -47,6 +47,14 @@ export const makeStreet: MakeShot = async (kit) => {
 
   const hero = buildCar(coupe, HERO, night, beads);
   scene.add(hero.group);
+
+  // At the end the car drives off, and its tail light leaves a line behind that the next scene picks up.
+  const streak = uniform(0);
+  const glow = new MeshBasicNodeMaterial();
+  glow.colorNode = vec4(vec3(5.2, 0.42, 0.2).mul(streak), 1);
+  const trail = new Mesh(new BoxGeometry(0.09, 0.15, 1).translate(0, 0.86, 0.5), glow);
+  trail.frustumCulled = false;
+  scene.add(trail);
 
   type Cop = { car: CarParts; x: number; v: number; gap: number; lane: number };
   const cops: Cop[] = [[8.8, -2.6], [13, 2.5], [20.5, -0.3]].slice(0, level.cops).map(([gap, lane]) => {
@@ -100,8 +108,15 @@ export const makeStreet: MakeShot = async (kit) => {
       // Keep most of the street on the side the camera looks at.
       city.place(shift, lerp(-72, -236, (facing + 1) / 2));
       sky.position.copy(camera.position);
-      poseCar(hero, drive, drive.x, 0, travelled, speed);
-      feet[0].value.set(drive.x, 0, 0.93, 2.12);
+      const left = Math.max(0, (t - 1.33) / 0.2);
+      const ahead = -left * left * 130;
+      hero.group.visible = ahead > -240;
+      poseCar(hero, drive, drive.x, ahead, travelled - ahead, speed);
+      feet[0].value.set(drive.x, ahead, 0.93, 2.12);
+      trail.visible = t > 1.36;
+      streak.value = MathUtils.smoothstep(t, 1.36, 1.5);
+      trail.position.set(drive.x * (1 - left), 0, ahead + 2.1);
+      trail.scale.z = Math.min(60 - ahead, 4 + left * 400);
 
       // The police come out of the dark as the chase begins and give up when it ends.
       const back = (1 - during(t, 0.55, 0.95, 1.08, 1.5)) * 60;
@@ -137,10 +152,10 @@ export const makeStreet: MakeShot = async (kit) => {
           live.bluePower.value = c.car.blue.value * 46;
         }
       });
-      live.beams[3].value.set(drive.x, 0.62, -2.1, 40);
+      live.beams[3].value.set(drive.x, 0.62, ahead - 2.1, 40);
       hero.brake.value = 0.5;
-      ownLight.position.set(drive.x, 0.66, -2.75);
-      ownLight.target.position.set(drive.x - Math.sin(drive.yaw) * 14, 0, -16);
+      ownLight.position.set(drive.x, 0.66, ahead - 2.75);
+      ownLight.target.position.set(drive.x - Math.sin(drive.yaw) * 14, 0, ahead - 16);
       live.spray.value = Math.min(speed / CRUISE, 1.3);
       heroSpray.value = damp(heroSpray.value, live.spray.value + drive.slip * 1.8, 7, dt);
       rain.speed.value = Math.min(speed / CRUISE, 1.4);

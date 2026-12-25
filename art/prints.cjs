@@ -1,13 +1,8 @@
-// Draws the lettering that goes on 3D things: `node prints.cjs anybody.woff2 out_folder`.
-// containers.png: eight container sides (white = paint). coin.png: the face of a coin as heights (white = high).
+// Draws the face of the coin as heights (white = high): `node prints.cjs anybody.woff2 out_folder` writes coin.png.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [, , font, out] = process.argv;
 
-const sides = [
-  ['MATH', 'ARMU 204817 3'], ['PHYSICS', 'ARMU 118402 6'], ['ENGLISH', 'ARMU 530976 1'], ['HISTORY', 'ARMU 771350 8'],
-  ['CODE', 'ARMU 902264 0'], ['NORVA', 'NRVU 330912 4'], ['KELPIE', 'KLPU 645108 2'], ['OSTRA', 'OSTU 287640 9'],
-];
 const page = (body, w, h) => `<style>
 @font-face{font-family:A;src:url(data:font/woff2;base64,${fs.readFileSync(font).toString('base64')});font-weight:100 900;font-stretch:50% 150%}
 *{margin:0;box-sizing:border-box}body{background:#000;color:#fff;width:${w}px;height:${h}px;font-family:A}</style>${body}`;
@@ -21,19 +16,6 @@ const page = (body, w, h) => `<style>
     await p.screenshot({ path: `${out}/${name}.png` });
     await p.close();
   };
-  await shot(
-    `<div style="display:grid;grid-template-columns:512px 512px">${sides
-      .map(
-        ([name, code]) => `<div style="height:220px;padding:24px 26px;position:relative">
-        <div style="font:850 ${name.length > 6 ? 70 : 84}px/1 A;font-stretch:${name.length > 6 ? 105 : 130}%;position:absolute;left:28px;top:72px">${name}</div>
-        <div style="font:650 21px/1.15 A;font-stretch:90%;position:absolute;right:26px;top:20px;text-align:right">${code}<br>22G1</div>
-        <div style="font:550 9.5px/1.35 A;font-stretch:90%;position:absolute;right:26px;bottom:22px;white-space:pre">MAX GROSS  30480 KG
-TARE        2180 KG
-NET        28300 KG</div></div>`,
-      )
-      .join('')}</div>`,
-    1024, 880, 'containers',
-  );
   const ring = 'BUDGET WIZER   •   EVERY COIN COUNTS   •   ';
   const beads = Array.from({ length: 96 }, (_, i) => {
     const a = (i / 96) * Math.PI * 2;

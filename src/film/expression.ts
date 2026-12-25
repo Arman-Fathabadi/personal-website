@@ -3,9 +3,9 @@
  * shunting-yard method as the Java calculator: operators wait on a stack until something
  * that binds less tightly comes along. Nothing typed is ever run as code.
  */
-export type Graph = { value: (x: number, y: number, t: number) => number; moves: boolean };
+export type Graph = { value: (x: number, y: number, t: number) => number; moves: boolean; /** What was typed. */ text: string };
 
-/** What the ground shows before anyone types. */
+/** What the calculator draws before anyone types. */
 export const FIRST_GRAPH = 'sin(x) * cos(y)';
 
 export class ExpressionError extends Error {}
@@ -171,5 +171,5 @@ export function parse(text: string): Graph {
       else stack.push((x, y, t) => a(x, y, t) ** b(x, y, t));
     }
   }
-  return { value: stack[0], moves: steps.includes('t') };
+  return { value: stack[0], moves: steps.includes('t'), text: text.trim() };
 }

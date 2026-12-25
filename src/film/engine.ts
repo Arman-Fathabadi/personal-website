@@ -23,8 +23,7 @@ const { clamp, damp, degToRad, lerp } = MathUtils;
 
 /** Where the car is along the road at each moment of the film. */
 const DRIVE: [t: number, z: number][] = [
-  [0, 0], [0.12, -6], [0.45, -56], [0.6, -92], [1, -185], [1.2, -230], [1.75, -470], [2, -520], [2.25, -570], [2.75, -835], [3, -880],
-  [3.25, -920], [3.75, -1050], [4, -1085], [5, -1300],
+  [0, 0], [0.12, -6], [0.45, -56], [0.6, -92], [1, -185], [1.2, -230], [1.46, -280], [1.56, -284], [3.42, -940], [3.75, -1050], [4, -1085], [5, -1300],
 ];
 function along(t: number) {
   let i = 0;
@@ -34,27 +33,32 @@ function along(t: number) {
   return lerp(z0, z1, clamp((t - t0) / (t1 - t0), 0, 1));
 }
 
-/** The scenes in order: where each one ends, and the colour of the haze that hides the change to the next. */
-const SHOTS: { to: number; haze: string; make: () => Promise<MakeShot> }[] = [
-  { to: 0.53, haze: '#3a2430', make: () => import('./shots/salt').then((m) => m.makeOpening) },
-  { to: 1.56, haze: '#8f8790', make: () => import('./shots/street').then((m) => m.makeStreet) },
-  { to: 2.47, haze: '#c9b7ab', make: () => import('./shots/terraces').then((m) => m.makeTerraces) },
-  { to: 3.42, haze: '#d9e0e4', make: () => import('./shots/harbour').then((m) => m.makeHarbour) },
-  { to: CUT, haze: '#ffffff', make: () => import('./shots/dunes').then((m) => m.makeDunes) },
-  { to: 5, haze: '#ffffff', make: () => import('./shots/salt').then((m) => m.makeLast) },
+/**
+ * The scenes in order: where each one ends, and colour and brightness of the haze that hides the change to the next. Without a haze,
+ * the last picture of one scene and the first of the next show the same thing in the same place.
+ */
+const SHOTS: { to: number; haze?: [color: string, bright: number]; make: () => Promise<MakeShot> }[] = [
+  { to: 0.53, haze: ['#3a2430', 1], make: () => import('./shots/salt').then((m) => m.makeOpening) },
+  { to: 1.56, make: () => import('./shots/street').then((m) => m.makeStreet) },
+  { to: 2.47, make: () => import('./shots/calculator').then((m) => m.makeCalculator) },
+  { to: 3.42, haze: ['#ffe2bd', 1.7], make: () => import('./shots/week').then((m) => m.makeWeek) },
+  { to: CUT, make: () => import('./shots/dunes').then((m) => m.makeDunes) },
+  { to: 5, make: () => import('./shots/salt').then((m) => m.makeLast) },
 ];
 /** Film distance over which the haze closes before a change, and opens after it. */
 const VEIL = 0.1;
 
 export type Film = {
-  /** Film position: opening, chase, terraces, harbour, dunes and the last sunset are 0 to 5. */
+  /** Film position: opening, chase, calculator, week, dunes and the last sunset are 0 to 5. */
   seek(t: number, now?: boolean): void;
   /** Pointer position from -1 to 1 on both axes. */
   point(x: number, y: number): void;
   /** Steering from the keyboard, -1 to 1. */
   steer(x: number): void;
-  /** Turns the ground at the calculator into a function. False when it has no value there. */
+  /** Draws a function next to the calculator. False when it has no value on that paper. */
   plot(graph: Graph): boolean;
+  /** Fills the three weeks after this one, or empties them again. */
+  plan(on: boolean): void;
   play(on: boolean): void;
   /** Stops everything that moves by itself; scrolling and steering still work. */
   hush(on: boolean): void;
@@ -82,9 +86,9 @@ export type FilmOptions = {
   onFrame?: (t: number) => void;
 };
 
-/** False for a function that has no value anywhere near the bridge, checked without the scene being loaded. */
+/** False for a function that has no value anywhere on the paper, checked without the scene being loaded. */
 function hasValues(graph: Graph) {
-  for (let y = -10; y <= 10; y += 0.61) for (let x = -13; x <= 13; x += 0.61) if (Number.isFinite(graph.value(x, y, 0))) return true;
+  for (let y = -7; y <= 7; y += 0.41) for (let x = -7; x <= 7; x += 0.41) if (Number.isFinite(graph.value(x, y, 0))) return true;
   return false;
 }
 
@@ -167,6 +171,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   let lastZ = along(t);
   let keys = 0;
   let graph: Graph | undefined;
+  let planned = false;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   const eye = new Vector3();
   const aim = new Vector3();
@@ -176,6 +181,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   /** Puts the car, the camera and one scene where they belong. */
   const place = (dt: number, index: number, at_: number) => {
     const shot = ready[index]!;
+    if (shot.view) return placeAlone(shot, dt, index, at_);
     const chase = during(at_, 0.72, 0.96, 1.05, 1.4);
     const z = along(at_);
     const own = dt ? clamp((lastZ - z) / dt, -90, 90) : 0;
@@ -209,15 +215,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     );
     camera.lookAt(aim);
     camera.rotateZ(d.roll * 0.4);
-    const w = canvas.clientWidth || 1;
-    const h = canvas.clientHeight || 1;
-    // The shots are framed for 16:10 and 1:2. Narrower screens see more above and below, not less at the sides.
-    const narrower = Math.max(1, ((tall ? 0.5 : 1.58) * h) / w);
-    const wider = 1 + clamp(lag, 0, 0.8) * 0.05 * calm;
-    camera.fov = 2 * MathUtils.radToDeg(Math.atan(Math.tan(degToRad(pose.fov / 2)) * narrower * wider));
-    camera.setViewOffset(w, h, -pose.shiftX * w, pose.shiftY * h, w, h);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    frameView(tall, pose, 1 + clamp(lag, 0, 0.8) * 0.05 * calm);
 
     const now: Moment = { t: at_, dt, time, z, speed, travelled, drive: d, camera, facing, tall };
     for (const f of lens.still) f.value.set(0, 1e4, 0, 0);
@@ -227,14 +225,52 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     lens.sun(shot.sun);
     lens.smear.value = still ? 0 : Math.min(speed, 60) / 150;
     lens.focus.value = lerp(lens.focus.value, at.set(d.x, 0.7, 0).distanceTo(camera.position), dt ? 0.2 : 1);
-    // Haze closes in before one scene hands over to the next.
+    closeHaze(index, at_);
+  };
+
+  /** The same for a scene without the car: its own camera, no road and no motion blur. */
+  const placeAlone = (shot: Shot, dt: number, index: number, at_: number) => {
+    speed = 0;
+    lastZ = along(at_);
+    live.time.value = time;
+    const tall = portrait();
+    const view = shot.view!(at_, tall, eye, aim);
+    const calm = still ? 0 : view.sway;
+    // The camera floats a little, so a resting scene still feels filmed.
+    camera.position.copy(eye);
+    camera.lookAt(aim);
+    camera.translateX((pointer.sx + Math.sin(time * 0.23) * 0.35) * calm);
+    camera.translateY((pointer.sy * -0.6 + Math.sin(time * 0.31) * 0.15) * calm);
+    camera.lookAt(aim);
+    frameView(tall, view, 1);
+    shot.place({ t: at_, dt, time, z: lastZ, speed, travelled, drive: drive.now, camera, facing: 1, tall });
+    for (const f of lens.still) f.value.set(0, 1e4, 0, 0);
+    lens.sun(shot.sun);
+    lens.smear.value = 0;
+    lens.focus.value = view.focus;
+    closeHaze(index, at_);
+  };
+
+  /** The shots are framed for 16:10 and 1:2. Narrower screens see more above and below, not less at the sides. */
+  const frameView = (tall: boolean, pose: { fov: number; shiftX: number; shiftY: number }, wider: number) => {
+    const w = canvas.clientWidth || 1;
+    const h = canvas.clientHeight || 1;
+    const narrower = Math.max(1, ((tall ? 0.5 : 1.58) * h) / w);
+    camera.fov = 2 * MathUtils.radToDeg(Math.atan(Math.tan(degToRad(pose.fov / 2)) * narrower * wider));
+    camera.setViewOffset(w, h, -pose.shiftX * w, pose.shiftY * h, w, h);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+
+  /** Haze closes in before one scene hands over to the next. */
+  const closeHaze = (index: number, at_: number) => {
     let near = 0;
     SHOTS.forEach((s, i) => {
-      if (s.to >= CUT || (i !== index && i !== index - 1)) return;
+      if (!s.haze || (i !== index && i !== index - 1)) return;
       const k = 1 - Math.abs(at_ - s.to) / VEIL;
       if (k <= near) return;
       near = k;
-      tint.set(s.haze);
+      tint.set(s.haze[0]).multiplyScalar(s.haze[1]);
       lens.veilColor.value.set(tint.r, tint.g, tint.b);
     });
     lens.veil.value = still ? 0 : near * near * (3 - 2 * near);
@@ -289,6 +325,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
       if (closed) return shot.dispose();
       await pause();
       if (graph) shot.plot?.(graph, true);
+      if (planned) shot.plan?.(true, true);
       if (shown < 0) await compile(shot);
       else await compileInTurns(shot);
       if (closed) return shot.dispose();
@@ -442,6 +479,11 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
       ready.find((s) => s?.plot)?.plot!(next, still || !raf);
       if (!raf) draw();
       return true;
+    },
+    plan(on) {
+      planned = on;
+      ready.find((s) => s?.plan)?.plan!(on, still || !raf);
+      if (!raf) draw();
     },
     hush(on) {
       hushed = on;

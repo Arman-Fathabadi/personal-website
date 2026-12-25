@@ -9,16 +9,21 @@ import styles from './Film.module.css';
 /** Share of the screen height you can scroll at a stop before the camera sets off. */
 const HOLD = 0.3;
 
+/** Stretches of the film that are bright enough for dark text on the menu and the buttons. */
+const BRIGHT = [[0, 0.5], [1.62, 3.44]];
+
 const near = (t: number, stop: number) => {
   const d = Math.min(1, Math.max(0, (Math.abs(t - stop) - 0.035) / 0.09));
   return 1 - d * d * (3 - 2 * d);
 };
 
 type Controls = {
-  /** Turns the ground at the calculator into a function. False when it has no value there. */
+  /** Draws a function next to the calculator. False when it has no value on that paper. */
   plot(graph: Graph): boolean;
+  /** Fills the three weeks after this one, or empties them again. */
+  plan(on: boolean): void;
 };
-const FilmContext = createContext<Controls>({ plot: () => true });
+const FilmContext = createContext<Controls>({ plot: () => true, plan: () => {} });
 export const useFilm = () => useContext(FilmContext);
 
 /**
@@ -33,6 +38,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
   const waiting = useRef<Graph | null>(null);
+  const planned = useRef(false);
   const [ready, setReady] = useState(false);
   const [flat, setFlat] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -87,8 +93,9 @@ export default function Film({ children }: { children: React.ReactNode }) {
       };
       const tone = tones.find(({ element }) => over(80, 52)(element) || over(window.innerWidth - 80, 52)(element));
       header.style.backgroundColor = tone?.color ?? '';
-      // Only the opening is bright enough for dark text.
-      host.dataset.header = (tone?.dark ?? scene > 0) ? 'light' : 'dark';
+      const bright = BRIGHT.some(([from, to]) => t >= from && t < to);
+      host.dataset.header = (tone?.dark ?? !bright) ? 'light' : 'dark';
+      host.toggleAttribute('data-bright', bright);
       host.dataset.scene = String(scene);
       host.toggleAttribute('data-covered', covers.some(over(window.innerWidth - 40, window.innerHeight - 24)));
     };
@@ -126,6 +133,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
       }
       engine.current = film;
       if (waiting.current) film.plot(waiting.current);
+      if (planned.current) film.plan(true);
       film.seek(position(), true);
       words(film.t);
       setReady(true);
@@ -185,6 +193,10 @@ export default function Film({ children }: { children: React.ReactNode }) {
         waiting.current = graph;
         return true;
       },
+      plan(on) {
+        planned.current = on;
+        engine.current?.plan(on);
+      },
     }),
     [],
   );
@@ -202,7 +214,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
     <FilmContext.Provider value={controls}>
       <div ref={root} className={`${styles.film} ${ready ? styles.ready : ''} ${flat ? styles.flat : ''}`}>
         <noscript>
-          <style>{`.${styles.stop} { height: 100vh !important } .${styles.graphBox} { display: none }`}</style>
+          <style>{`.${styles.stop} { height: 100vh !important } .${styles.live} { display: none }`}</style>
         </noscript>
         <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
         {children}

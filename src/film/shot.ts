@@ -34,6 +34,18 @@ export type Moment = {
 /** How the car moves on its springs, and sideways on the road. */
 export type Drive = { x: number; yaw: number; steer: number; roll: number; pitch: number; heave: number; slip: number };
 
+/** What a scene without the car asks of the camera. */
+export type View = {
+  fov: number;
+  /** Moves the picture sideways and up, as a share of the screen. */
+  shiftX: number;
+  shiftY: number;
+  /** Distance that is sharp. */
+  focus: number;
+  /** How far the camera moves with the pointer. */
+  sway: number;
+};
+
 /** A scene of the film. Its own lights and materials, the shared car, camera and lens. */
 export type Shot = {
   /** What carries mirrors and shadows is called `ground` in every scene. */
@@ -45,8 +57,12 @@ export type Shot = {
   still?: Vector4[];
   /** Puts everything where it belongs at this moment. */
   place(now: Moment): void;
-  /** Turns the ground into a function. False when it has no value there. */
+  /** Puts the camera at `eye`, looking at `aim`. Without this the camera follows the car, and the road shakes it. */
+  view?(t: number, tall: boolean, eye: Vector3, aim: Vector3): View;
+  /** Draws a function. */
   plot?(graph: Graph, now: boolean): void;
+  /** Fills the weeks to come, or empties them again. */
+  plan?(on: boolean, now: boolean): void;
   dispose(): void;
 };
 
