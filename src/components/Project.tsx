@@ -44,9 +44,16 @@ export default function Project({ project }: { project: ProjectData }) {
                     Try it live
                   </a>
                 )}
-                <a href={project.source} className={project.demo ? film.link : film.button}>
-                  Source code
-                </a>
+                {project.source && (
+                  <a href={project.source} className={project.demo ? film.link : film.button}>
+                    Source code
+                  </a>
+                )}
+                {!project.demo && !project.source && (
+                  <Link href="/#contact" className={film.button}>
+                    Ask me about it
+                  </Link>
+                )}
               </div>
             </div>
           </div>

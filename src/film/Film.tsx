@@ -19,6 +19,9 @@ const GOLD = 4;
 /** The last scene. */
 const END = 7;
 
+/** How often the film starts again after the browser took its graphics away. After that the still pictures stay. */
+const RESTARTS = 2;
+
 /** Height of the menu, in pixels: the picture keeps clear of it on phones. */
 const MENU = 60;
 
@@ -74,10 +77,14 @@ export default function Film({ children }: { children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
-  const waiting = useRef<Graph | null>(null);
+  // What visitors chose, for a film that starts later or starts again.
+  const drawn = useRef<Graph | null>(null);
   const planned = useRef(false);
+  const hushed = useRef(false);
   const [ready, setReady] = useState(false);
   const [flat, setFlat] = useState(false);
+  /** Counts the starts. Each one gets a new canvas, because a canvas that lost its graphics can't be used again. */
+  const [take, setTake] = useState(0);
   const [paused, setPaused] = useState(false);
   const [moves, setMoves] = useState(false);
   const sound = useRef<Sound | null>(null);
@@ -184,6 +191,27 @@ export default function Film({ children }: { children: React.ReactNode }) {
       words(film.t);
     };
 
+    // The still pictures come back at once; the film follows as soon as someone is looking.
+    const onLost = () => {
+      if (gone) return;
+      setReady(false);
+      setLoud(false);
+      if (take >= RESTARTS) {
+        const at = stops.findLast((s) => window.scrollY >= s.offsetTop) ?? stops[0];
+        setMoves(false);
+        setFlat(true);
+        requestAnimationFrame(() => window.scrollTo(0, at.offsetTop));
+        return;
+      }
+      const again = () => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', again);
+        if (!gone) setTake(take + 1);
+      };
+      document.addEventListener('visibilitychange', again);
+      again();
+    };
+
     const start = async () => {
       try {
         const { createFilm } = await import('./engine');
@@ -196,6 +224,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
           rooms: measure(stops, canvas.current!),
           quality: (query.get('quality') as Quality) || undefined,
           webgl: query.has('webgl'),
+          onLost,
           onFrame: (t, shown) => {
             seen = shown;
             words(t);
@@ -208,8 +237,9 @@ export default function Film({ children }: { children: React.ReactNode }) {
         return setFlat(true); // No 3D here: the still pictures stay.
       }
       engine.current = film;
-      if (waiting.current) film.plot(waiting.current);
+      if (drawn.current) film.plot(drawn.current);
       if (planned.current) film.plan(true);
+      if (hushed.current) film.hush(true);
       film.seek(position(), true);
       words(film.t);
       setReady(true);
@@ -276,13 +306,13 @@ export default function Film({ children }: { children: React.ReactNode }) {
       sound.current?.stop();
       sound.current = null;
     };
-  }, []);
+  }, [take]);
 
   const controls = useMemo<Controls>(
     () => ({
       plot(graph) {
-        if (engine.current) return engine.current.plot(graph);
-        waiting.current = graph;
+        if (engine.current && !engine.current.plot(graph)) return false;
+        drawn.current = graph;
         return true;
       },
       plan(on) {
@@ -308,7 +338,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
         <noscript>
           <style>{`.${styles.stop} { height: 100vh !important } .${styles.evening} { padding-bottom: 0 !important } .${styles.live} { display: none }`}</style>
         </noscript>
-        <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+        <canvas key={take} ref={canvas} className={styles.canvas} aria-hidden="true" />
         {moves && <div className={styles.hush} aria-hidden="true" />}
         {children}
         {moves && (
@@ -328,6 +358,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
               type="button"
               className={styles.control}
               onClick={() => {
+                hushed.current = !paused;
                 engine.current?.hush(!paused);
                 setPaused(!paused);
               }}

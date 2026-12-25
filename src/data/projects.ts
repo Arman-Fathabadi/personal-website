@@ -12,7 +12,8 @@ export type Project = {
   brief: string;
   /** For search results and shared links. */
   about: string;
-  source: string;
+  /** Left out while the repository has nothing in it. */
+  source?: string;
   demo?: string;
   built: string[];
   why: string;
@@ -41,7 +42,7 @@ export const projects: Project[] = [
       'Spatial audio, and a first version that runs on Windows and macOS.',
     ],
     why: 'I made FatalChase as a student at the Metropolitan Game Studio. I wanted a game about the feeling of speed and the tension of being followed.',
-    hard: 'The police had to be fast enough to scare you and slow enough to escape, even when you boost. I steer the police cars with a PID controller, which keeps correcting the gap between where a car is heading and where it should be.',
+    hard: 'The police had to be fast enough to scare you and slow enough to escape, even when you boost. Each police car follows the trail you leave, speeds up when it falls too far behind, and backs out when it gets stuck.',
     learned: 'How to structure a larger C# project in Unity, keep many game states in order, and make 3D physics run well on mid-range computers.',
     tech: ['Unity 6', 'C#', '3D physics'],
   },
@@ -102,8 +103,7 @@ export const projects: Project[] = [
       'My family needed one budget that everyone could update. The app syncs expenses between phones in under a second, imports CSV files and sorts each transaction into a category.',
     brief: 'One budget for my whole family, synced between phones in under a second. In React Native and Firebase.',
     about:
-      'A shared budget app for families, built with React Native, Firebase, Python and SQL. How it syncs in under a second, what was hard and the source code.',
-    source: 'https://github.com/Arman-Fathabadi/Budget-wizer',
+      'A shared budget app for families, built with React Native, Firebase, Python and SQL. How it syncs in under a second and what was hard.',
     built: [
       'Expenses that sync between people in under a second, with React Native and Firebase.',
       'A CSV importer in Python with strict checks, which cut typing in data by 80%.',

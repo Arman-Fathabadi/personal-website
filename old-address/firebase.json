@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "personal-web-1920123",
+    "public": "public",
+    "redirects": [{ "source": "**", "destination": "https://arman-fathabadi.web.app/", "type": 301 }]
+  }
+}

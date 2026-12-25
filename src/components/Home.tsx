@@ -105,9 +105,11 @@ export default function Home() {
                       Try it live
                     </a>
                   )}
-                  <a href={p.source} className={film.link}>
-                    Source code
-                  </a>
+                  {p.source && (
+                    <a href={p.source} className={film.link}>
+                      Source code
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
