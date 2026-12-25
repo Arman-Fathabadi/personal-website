@@ -1,17 +1,16 @@
 import {
-  BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial,
+  BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial,
   MeshStandardMaterial, MeshStandardNodeMaterial, type Node, type Texture, type UniformNode, Vector3,
 } from 'three/webgpu';
 import {
-  Fn, abs, attribute, float, max, mix, modelWorldMatrix, normalLocal, normalize, output, positionLocal, positionWorld, smoothstep, step, texture,
+  Fn, abs, attribute, clamp, float, fwidth, length, max, mix, modelWorldMatrix, normalLocal, normalize, output, positionLocal, positionWorld, smoothstep, step, texture,
   transformNormalToView, uniform, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { fresnel, gleam, haze, streetLight } from './light';
+import { beamLight, fresnel, gleam, haze, streetLight } from './light';
 
-export const WHEEL_R = 0.345;
 type Num = UniformNode<'float', number>;
 
 /** Which parts of a model share a look. Everything not named here is a plain solid part. */
@@ -23,10 +22,25 @@ const LOOKS: Record<string, string> = {
 const FINISH: Record<string, [color: string, rough: number, metal: number]> = {
   under: ['#08080a', 0.8, 0], housing: ['#0b0b0d', 0.5, 0], disc: ['#77777c', 0.35, 1], caliper: ['#d8330c', 0.35, 0], chrome: ['#c9c9ce', 0.12, 1],
   carbon: ['#0c0c0e', 0.3, 0], plate: ['#cfd3da', 0.4, 0], platetext: ['#11172e', 0.5, 0], mirrorglass: ['#8f97a3', 0.05, 1], trim: ['#0a0a0c', 0.4, 0],
-  cabin: ['#141416', 0.8, 0], rubber: ['#0d0d0e', 0.85, 0], rim: ['#4c4e54', 0.28, 1],
+  cabin: ['#141416', 0.8, 0], gloss: ['#08090b', 0.12, 0], leather: ['#4a0b07', 0.55, 0], amber: ['#5a2600', 0.3, 0], rubber: ['#0d0d0e', 0.85, 0], rim: ['#1d1e21', 0.3, 1],
 };
 
-export type Model = { looks: Map<string, BufferGeometry>; wheel: BufferGeometry };
+export type Model = { looks: Map<string, BufferGeometry>; wheel: BufferGeometry; spokes: BufferGeometry };
+
+/** Radius up to which a wheel is made of spokes; the lip and the tyre lie further out. */
+const SPOKES = 0.236;
+function split(g: BufferGeometry, r: number) {
+  const at = g.attributes.position;
+  const index = g.index!;
+  const out: number[] = [];
+  const inside: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [0, 1, 2].map((k) => index.getX(i + k));
+    const far = Math.max(...corners.map((k) => Math.hypot(at.getY(k), at.getZ(k))));
+    (far < r ? inside : out).push(...corners);
+  }
+  return [out, inside].map((list) => g.clone().setIndex(list));
+}
 
 /** Loads a car and sorts its triangles by look, so that a whole car takes only a few draws. */
 export async function loadModel(url: string): Promise<Model> {
@@ -34,6 +48,7 @@ export async function loadModel(url: string): Promise<Model> {
   scene.updateMatrixWorld(true);
   const sorted = new Map<string, BufferGeometry[]>();
   const wheel: BufferGeometry[] = [];
+  const spokes: BufferGeometry[] = [];
   scene.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const name = (o.material as MeshStandardMaterial).name;
@@ -58,18 +73,28 @@ export async function loadModel(url: string): Promise<Model> {
       finish.set([c.r, c.g, c.b], i * 3);
       surface.set([rough, metal], i * 2);
     }
+    // Open air around each point, from the model where it has it.
+    const air = from.attributes.color;
+    const open = new Float32Array(count).fill(1);
+    if (air) for (let i = 0; i < count; i++) open[i] = air.getX(i);
+    g.setAttribute('aOpen', new BufferAttribute(open, 1));
     g.setAttribute('aFinish', new BufferAttribute(finish, 3));
     g.setAttribute('aSurface', new BufferAttribute(surface, 2));
     let part: string | undefined;
     for (let up: typeof o.parent = o; up; up = up.parent) if (/^(wheel|brake)/.test(up.name)) part = up.name.slice(0, 5);
-    if (part === 'wheel') return void wheel.push(g);
+    if (part === 'wheel') {
+      // What isn't round is kept apart, because it turns into a blur at speed.
+      const [round, rest] = split(g, SPOKES);
+      wheel.push(round);
+      return void spokes.push(rest);
+    }
     const look = LOOKS[name] ?? 'solid';
     // Brakes stay with the body and are repeated at each wheel later.
     const key = part === 'brake' ? 'brake' : look;
     sorted.set(key, [...(sorted.get(key) ?? []), g]);
   });
   const looks = new Map([...sorted].map(([k, list]) => [k, mergeGeometries(list)!]));
-  return { looks, wheel: mergeGeometries(wheel)! };
+  return { looks, wheel: mergeGeometries(wheel)!, spokes: mergeGeometries(spokes)! };
 }
 
 /** Beads of rain standing on paint and glass, projected from above and from the sides. */
@@ -80,7 +105,7 @@ const beaded = (beads: Texture, strength: number) =>
     const top = texture(beads, positionLocal.xz.div(0.42)).toVar();
     const side = texture(beads, positionLocal.zy.div(vec2(0.42, 0.55))).toVar();
     const end = texture(beads, positionLocal.xy.div(vec2(0.42, 0.55)).add(0.4)).toVar();
-    const a = (t: typeof top) => t.rg.mul(2).sub(1).mul(step(0.12, t.b));
+    const a = (t: typeof top) => t.rg.mul(2).sub(1);
     const push = vec3(a(top).x, 0, a(top).y).mul(w.y.mul(w.y))
       .add(vec3(0, a(side).y, a(side).x).mul(w.x.mul(w.x)).mul(0.7))
       .add(vec3(a(end).x, a(end).y, 0).mul(w.z.mul(w.z)).mul(0.7));
@@ -89,9 +114,9 @@ const beaded = (beads: Texture, strength: number) =>
 const toWorld = (n: Node<'vec3'>) => normalize(modelWorldMatrix.mul(vec4(n, 0)).xyz);
 const hazed = () => vec4(haze(output.rgb, positionWorld), output.a);
 
-export type CarParts = { group: Group; wheels: Group[]; steer: Group[]; lamps: Num; brake: Num; red: Num; blue: Num };
+export type CarParts = { group: Group; radius: number; wheels: Group[]; spokes: Mesh[]; blurs: Mesh[]; steer: Group[]; lamps: Num; brake: Num; red: Num; blue: Num };
 
-export function buildCar(model: Model, beads: Texture, spec: { paint: string; panel?: string; base: number; track: [number, number] }): CarParts {
+export function buildCar(model: Model, beads: Texture, spec: { paint: string; panel?: string; metal: number; base: number; track: [number, number]; wheel: number }): CarParts {
   const group = new Group();
   const lamps = uniform(1);
   const brake = uniform(1);
@@ -99,10 +124,15 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
   const blue = uniform(1);
   const finish = attribute<'vec3'>('aFinish', 'vec3');
   const surface = attribute<'vec2'>('aSurface', 'vec2');
-  const wetLocal = beaded(beads, 0.55);
+  const air = varying(attribute<'float'>('aOpen', 'float'));
+  const wetLocal = beaded(beads, 0.4);
+  const glassLocal = beaded(beads, 0.2);
+  // Where the surface turns sharply inside one pixel, blur what it reflects, or seams and edges glitter.
+  const sharp = clamp(length(fwidth(normalLocal)).mul(0.45), 0, 0.5);
 
-  const paint = new MeshPhysicalNodeMaterial({ clearcoat: 1, clearcoatRoughness: 0.04, roughness: 0.38, metalness: 0.3 });
+  const paint = new MeshPhysicalNodeMaterial({ clearcoat: 1, roughness: 0.34, metalness: spec.metal });
   {
+    paint.clearcoatRoughnessNode = sharp.add(0.05);
     const c = new Color(spec.paint);
     const d = new Color(spec.panel ?? spec.paint);
     const base = mix(vec3(c.r, c.g, c.b), vec3(d.r, d.g, d.b), varying(surface).x);
@@ -111,8 +141,10 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     paint.colorNode = base;
     paint.clearcoatNormalNode = transformNormalToView(wetLocal);
     // Little light gets in between the sills and the road.
-    const open = smoothstep(0.12, 0.75, positionWorld.y).mul(0.6).add(0.4);
-    paint.emissiveNode = base.mul(streetLight(positionWorld, n)).mul(open).mul(0.5).add(gleam(positionWorld, wet).mul(fresnel(wet, 0.13)));
+    const open = smoothstep(0.12, 0.75, positionWorld.y).mul(0.6).add(0.4).mul(air);
+    // Two layers, like real paint: metal flakes that blur the street, under lacquer that mirrors it.
+    const flakes = gleam(positionWorld, n, float(0.34).add(sharp.mul(0.4))).mul(spec.metal).add(streetLight(positionWorld, n).mul(1 - spec.metal));
+    paint.emissiveNode = base.mul(flakes).mul(open).add(gleam(positionWorld, wet, sharp.add(0.045)).mul(fresnel(wet, 0.05)).mul(sharp.mul(-1.7).add(1)).mul(air.mul(0.8).add(0.2)));
     paint.outputNode = hazed();
   }
 
@@ -120,21 +152,22 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
   {
     const n = toWorld(normalLocal);
     solid.colorNode = varying(finish);
-    solid.roughnessNode = varying(surface).x;
+    const rough = max(varying(surface).x, sharp).toVar();
+    solid.roughnessNode = rough;
     solid.metalnessNode = varying(surface).y;
-    const gloss = varying(surface).x.oneMinus();
     const metal = varying(surface).y;
-    solid.emissiveNode = varying(finish).mul(streetLight(positionWorld, n))
-      .add(gleam(positionWorld, n).mul(gloss.mul(gloss)).mul(max(fresnel(n, 0.04), metal.mul(0.5))));
+    const open = smoothstep(0.05, 0.6, positionWorld.y).mul(0.7).add(0.3).mul(air);
+    solid.emissiveNode = varying(finish).mul(streetLight(positionWorld, n)).mul(metal.oneMinus())
+      .add(gleam(positionWorld, n, rough).mul(mix(vec3(fresnel(n, 0.04)), varying(finish), metal))).mul(open);
     solid.outputNode = hazed();
   }
 
   const clear = (color: string, opacity: number, wet: boolean) => {
     const m = new MeshPhysicalNodeMaterial({ color, roughness: 0.04, transparent: true, depthWrite: false });
-    const n = wet ? toWorld(wetLocal) : toWorld(normalLocal);
+    const n = wet ? toWorld(glassLocal) : toWorld(normalLocal);
     const f = fresnel(n, 0.05);
     m.opacityNode = max(float(opacity), f);
-    m.emissiveNode = gleam(positionWorld, n).mul(f).div(max(float(opacity), f));
+    m.emissiveNode = gleam(positionWorld, n, sharp.add(0.03)).mul(f).div(max(float(opacity), f));
     m.outputNode = hazed();
     return m;
   };
@@ -145,7 +178,7 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
   };
   const materials: Record<string, Mesh['material']> = {
     paint, solid,
-    glass: clear('#030406', 0.8, true), lens: clear('#c9d2e0', 0.12, false), taillens: clear('#3a0104', 0.6, false),
+    glass: clear('#020303', 0.9, true), lens: clear('#c9d2e0', 0.12, false), taillens: clear('#3a0104', 0.6, false),
     headlamp: light(vec3(17, 16, 14.5), lamps), taillamp: light(vec3(11, 0.32, 0.2), brake),
     sirenred: light(vec3(20, 0.7, 1.4), red), sirenblue: light(vec3(1.2, 3.4, 22), blue),
   };
@@ -157,11 +190,26 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     mesh.renderOrder = look === 'glass' ? 2 : look.endsWith('lens') ? 1 : 0;
     group.add(mesh);
   }
+  // At speed the spokes melt into a see-through disc: denser towards the hub, with the brake glowing through.
+  const blurred = new MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
+  {
+    const r = length(positionLocal.yz).div(SPOKES);
+    const cover = mix(0.96, 0.5, smoothstep(0.2, 0.5, r)).add(smoothstep(0.8, 1, r).mul(0.3));
+    const n = toWorld(normalize(vec3(1, positionLocal.yz.mul(-1.6))));
+    blurred.colorNode = vec3(0.012);
+    blurred.roughnessNode = float(0.4);
+    blurred.opacityNode = cover;
+    blurred.emissiveNode = gleam(positionWorld, n, float(0.42)).mul(0.07);
+    blurred.outputNode = hazed();
+  }
+  const face = new CylinderGeometry(SPOKES + 0.012, 0.03, 0.03, 40, 1, true).rotateZ(-Math.PI / 2).translate(0.085, 0, 0);
   const wheels: Group[] = [];
   const steer: Group[] = [];
+  const spokes: Mesh[] = [];
+  const blurs: Mesh[] = [];
   for (const end of [-1, 1]) for (const side of [-1, 1]) {
     const hub = new Group();
-    hub.position.set(side * spec.track[end < 0 ? 0 : 1], WHEEL_R, end * spec.base);
+    hub.position.set(side * spec.track[end < 0 ? 0 : 1], spec.wheel, end * spec.base);
     if (side < 0) hub.rotation.y = Math.PI;
     const turn = new Group();
     turn.add(hub);
@@ -169,6 +217,13 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     const tyre = new Mesh(model.wheel, solid);
     tyre.castShadow = true;
     spin.add(tyre);
+    const star = new Mesh(model.spokes, solid);
+    spin.add(star);
+    spokes.push(star);
+    const blur = new Mesh(face, blurred);
+    blur.renderOrder = 1;
+    hub.add(blur);
+    blurs.push(blur);
     hub.add(spin);
     const brakes = model.looks.get('brake');
     if (brakes) hub.add(new Mesh(brakes, solid));
@@ -177,11 +232,11 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     if (end < 0) steer.push(hub);
     spin.userData.side = side;
   }
-  return { group, wheels, steer, lamps, brake, red, blue };
+  return { group, radius: spec.wheel, wheels, spokes, blurs, steer, lamps, brake, red, blue };
 }
 
 /** A parked car as one shape and one light material: there are many, and nobody gets close. */
-export function buildParked(model: Model, base: number, track: [number, number]) {
+export function buildParked(model: Model, base: number, track: [number, number], wheel: number) {
   const shapes: BufferGeometry[] = [];
   const tag = (g: BufferGeometry, kind: number) => {
     const count = g.attributes.position.count;
@@ -193,8 +248,8 @@ export function buildParked(model: Model, base: number, track: [number, number])
     shapes.push(tag(shape.clone(), { paint: 1, glass: 2, taillens: 3, taillamp: 3, headlamp: 4 }[look] ?? 0));
   }
   for (const end of [-1, 1]) for (const side of [-1, 1]) {
-    const m = new Matrix4().makeRotationY(side < 0 ? Math.PI : 0).setPosition(side * track[end < 0 ? 0 : 1], WHEEL_R, end * base);
-    shapes.push(tag(model.wheel.clone().applyMatrix4(m), 0));
+    const m = new Matrix4().makeRotationY(side < 0 ? Math.PI : 0).setPosition(side * track[end < 0 ? 0 : 1], wheel, end * base);
+    for (const g of [model.wheel, model.spokes]) shapes.push(tag(g.clone().applyMatrix4(m), 0));
   }
   const shape = mergeGeometries(shapes)!;
   const make = (hex: string) => {
@@ -207,9 +262,11 @@ export function buildParked(model: Model, base: number, track: [number, number])
       const n = toWorld(normalLocal).toVar();
       const base = mix(finish, vec3(c.r, c.g, c.b), is(1)).mul(mix(vec3(1), vec3(0.02, 0.022, 0.026), is(2)))
         .mul(mix(vec3(1), vec3(0.25, 0.01, 0.012), is(3))).mul(mix(vec3(1), vec3(0.4, 0.42, 0.45), is(4)));
-      const gloss = max(max(is(1), is(2)), is(3)).mul(0.85).add(0.1);
-      const sky = mix(vec3(0.05, 0.04, 0.036), vec3(0.03, 0.036, 0.055), n.y.mul(0.5).add(0.5));
-      return vec4(haze(base.mul(streetLight(positionWorld, n)).add(gleam(positionWorld, n).add(sky).mul(fresnel(n, 0.05)).mul(gloss)), positionWorld), 1);
+      const gloss = max(max(is(1), is(2)), is(3)).mul(0.9).add(0.1);
+      const flakes = gleam(positionWorld, n, float(0.36)).mul(0.8).add(streetLight(positionWorld, n).mul(0.2));
+      const light = mix(streetLight(positionWorld, n), flakes, is(1)).add(beamLight(positionWorld, n).mul(0.5));
+      const open = smoothstep(0.1, 0.7, positionWorld.y).mul(0.65).add(0.35);
+      return vec4(haze(base.mul(light).mul(open).add(gleam(positionWorld, n, float(0.06)).mul(fresnel(n, 0.05)).mul(gloss)), positionWorld), 1);
     })();
     return m;
   };

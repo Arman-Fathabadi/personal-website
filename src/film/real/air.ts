@@ -1,13 +1,13 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, ConeGeometry, BackSide, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh,
+  AdditiveBlending, BufferAttribute, BufferGeometry, BackSide, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh,
   MeshBasicNodeMaterial, SphereGeometry, type Texture, type UniformNode, type Vector4,
 } from 'three/webgpu';
 import {
-  Fn, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, dot, exp, float, fract, mix, mod, normalWorld, normalize, positionLocal,
+  Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, fract, mix, mod, normalize, positionLocal,
   positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import { random } from '../city';
-import { HAZE_HIGH, HAZE_LOW, lampLight, live, sirenLight } from './light';
+import { beamLight, HAZE_HIGH, HAZE_LOW, lampLight, live, sirenLight } from './light';
 
 function cards(count: number, seed: number) {
   const g = new InstancedBufferGeometry();
@@ -52,7 +52,7 @@ export function buildRain(count: number) {
   m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(
     vec4(center.add(along.mul(positionLocal.y.mul(s.w.mul(0.22).add(0.2)))).add(across.mul(positionLocal.x.mul(0.007))), 1),
   );
-  const bright = varying(lampLight(center, vec3(0, 1, 0)).add(sirenLight(center, vec3(0, 0, 1))).mul(0.045).add(vec3(0.01, 0.012, 0.018)));
+  const bright = varying(lampLight(center, vec3(0, 1, 0)).add(sirenLight(center, vec3(0, 0, 1))).add(beamLight(center, vec3(0, 0, 1)).mul(4)).mul(0.045).add(vec3(0.01, 0.012, 0.018)));
   const far = center.sub(cameraPosition).length();
   const fade = varying(smoothstep(1.4, 4.5, far).mul(smoothstep(17, 8, far)));
   m.colorNode = vec4(bright.mul(fade).mul(power).mul(smoothstep(0, 0.5, uv().y).mul(smoothstep(1, 0.6, uv().y))), 1);
@@ -78,31 +78,11 @@ export function buildSpray(puff: Texture, count: number, at: UniformNode<'vec4',
   const corner = vec2(positionLocal.x.mul(cos(turn)).sub(positionLocal.y.mul(sin(turn))), positionLocal.x.mul(sin(turn)).add(positionLocal.y.mul(cos(turn))));
   m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(center, 1)).add(vec4(corner.mul(size), 0, 0)));
   const up = vec3(0, 1, 0);
-  const lit = varying(lampLight(center, up).mul(0.2).add(sirenLight(center, vec3(0, 0, 1)).mul(0.22)).add(vec3(0.09, 0.095, 0.105)));
-  const alpha = varying(smoothstep(0, 0.12, life).mul(pow(life.oneMinus(), 1.6)).mul(power).mul(0.34));
+  const lit = varying(lampLight(center, up).mul(0.16).add(sirenLight(center, vec3(0, 0, 1)).mul(0.22)).add(beamLight(center, vec3(0, 0, 1)).mul(0.12)).add(vec3(0.02, 0.021, 0.024)));
+  const alpha = varying(smoothstep(0, 0.12, life).mul(pow(life.oneMinus(), 1.6)).mul(power).mul(0.26));
   m.colorNode = vec4(lit, texture(puff, uv()).r.mul(alpha));
   const mesh = new Mesh(cards(count, seedNumber) as BufferGeometry, m);
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;
   return mesh;
 }
-
-/** Headlight beam in wet air, pointing forwards from a police car. */
-export function buildBeam(power: UniformNode<'float', number>) {
-  const length = 13;
-  const shape = new ConeGeometry(1.9, length, 28, 1, true).translate(0, -length / 2, 0).rotateX(Math.PI / 2 - 0.035);
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
-  m.colorNode = Fn(() => {
-    const toEye = normalize(cameraPosition.sub(positionWorld));
-    const edge = pow(abs(dot(normalize(normalWorld), toEye)), 2.5);
-    const near = pow(uv().y, 2.4);
-    const drift = sin(positionWorld.z.mul(2.1).sub(live.shift.mul(1.2)).add(positionWorld.x.mul(3))).mul(0.12).add(0.88);
-    const close = smoothstep(0.5, 5, positionWorld.sub(cameraPosition).length());
-    return vec4(vec3(0.78, 0.88, 1).mul(edge.mul(near).mul(drift).mul(close).mul(power).mul(0.34)), 1);
-  })();
-  const mesh = new Mesh(shape, m);
-  mesh.renderOrder = 4;
-  return mesh;
-}
-void exp;
-void float;

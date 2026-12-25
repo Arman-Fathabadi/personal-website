@@ -1,16 +1,17 @@
 import {
-  AgXToneMapping, BoxGeometry, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicNodeMaterial, NoColorSpace, Object3D, PCFShadowMap,
-  PerspectiveCamera, PMREMGenerator, RepeatWrapping, Scene, SpotLight, TextureLoader, Vector3, Vector4, WebGPURenderer,
+  AgXToneMapping, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, NoColorSpace, PCFShadowMap, PerspectiveCamera, RepeatWrapping, Scene, SpotLight, SRGBColorSpace, TextureLoader, Vector3, Vector4, WebGPURenderer,
 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { samplePose } from '../camera';
 import { random } from '../city';
-import { buildBeam, buildNightSky, buildRain, buildSpray } from './air';
-import { buildCar, buildParked, loadModel, WHEEL_R, type CarParts } from './cars';
+import { buildNightSky, buildRain, buildSpray } from './air';
+import { buildCar, buildParked, loadModel, type CarParts } from './cars';
 import { buildStreet } from './city';
 import { buildLens } from './lens';
+import { photographFronts } from './fronts';
 import { live, LOOP, ROAD_HALF } from './light';
 import { buildRoad } from './road';
+import { loadSkins } from './skins';
 
 const FILES = '/film/real/';
 /** Metres per second. */
@@ -19,9 +20,9 @@ const { clamp, damp, degToRad, lerp, smoothstep } = MathUtils;
 
 export type Quality = 'high' | 'middle' | 'low';
 const LEVELS = {
-  high: { pixels: 1.8e6, mirror: 0.5, taps: 7, samples: 4, blurSteps: 12, depth: true, rain: 2600, spray: 46, cops: 3, shadow: 1024 },
-  middle: { pixels: 1.4e6, mirror: 0.4, taps: 5, samples: 4, blurSteps: 9, depth: false, rain: 1500, spray: 30, cops: 3, shadow: 1024 },
-  low: { pixels: 0.95e6, mirror: 0.3, taps: 3, samples: 4, blurSteps: 0, depth: false, rain: 700, spray: 16, cops: 2, shadow: 512 },
+  high: { pixels: 1.8e6, mirror: 0.5, taps: 7, samples: 4, blurSteps: 12, depth: true, rain: 2600, spray: 46, cops: 3, shadow: 1024, mist: 10, fronts: 4096, relief: true },
+  middle: { pixels: 1.4e6, mirror: 0.4, taps: 5, samples: 4, blurSteps: 9, depth: false, rain: 1500, spray: 30, cops: 3, shadow: 1024, mist: 7, fronts: 4096, relief: true },
+  low: { pixels: 0.95e6, mirror: 0.3, taps: 3, samples: 4, blurSteps: 0, depth: false, rain: 700, spray: 16, cops: 2, shadow: 512, mist: 4, fronts: 2048, relief: false },
 };
 
 export type Chase = {
@@ -54,22 +55,22 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
   const level = LEVELS[quality];
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: options.webgl, powerPreference: 'high-performance' });
   const textures = new TextureLoader();
-  const load = async (name: string) => {
+  const load = async (name: string, colors = NoColorSpace as string) => {
     const t = await textures.loadAsync(`${FILES}${name}.webp`);
     t.wrapS = t.wrapT = RepeatWrapping;
-    t.colorSpace = NoColorSpace;
+    t.colorSpace = colors;
     t.anisotropy = 8;
     t.minFilter = LinearMipmapLinearFilter;
     t.magFilter = LinearFilter;
     return t;
   };
-  const [, asphalt, tone, street, beads, puff, coupe, police, sedan] = await Promise.all([
-    renderer.init(), load('asphalt'), load('asphalt-tone'), load('street'), load('beads'), load('puff'),
+  const [, skins, asphalt, tone, street, rooms, beads, puff, coupe, police, sedan] = await Promise.all([
+    renderer.init(), loadSkins(`${FILES}${level.relief ? 'walls' : 'walls-small'}.webp`, level.relief), load('asphalt'), load('asphalt-tone'), load('street'), load('rooms', SRGBColorSpace), load('beads'), load('puff'),
     loadModel(`${FILES}coupe.glb`), loadModel(`${FILES}police.glb`), loadModel(`${FILES}sedan.glb`),
     document.fonts.ready,
   ]);
   renderer.toneMapping = AgXToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.3;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
@@ -78,15 +79,15 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
   camera.layers.enable(1);
 
   scene.add(buildNightSky(street));
-  const city = buildStreet({ street });
+  const city = buildStreet({ street, rooms, skins });
   scene.add(city.group);
   const feet = Array.from({ length: 1 + level.cops }, () => uniform(new Vector4(0, 1e4, 0.93, 2.15)));
-  const road = buildRoad({ asphalt, tone, street }, feet, level.mirror, level.taps);
+  const road = buildRoad({ asphalt, tone, street, skins }, feet, level.mirror, level.taps);
   scene.add(road.mesh);
 
   // Parked cars stand on the street and move with it.
   const rnd = random(23);
-  const parked = buildParked(sedan, 1.42, [0.81, 0.81]);
+  const parked = buildParked(sedan, 1.42, [0.81, 0.81], 0.345);
   const coats = ['#0c0d10', '#6d7278', '#16233c', '#45110f', '#b9babb'].map(parked.make);
   city.group.children.forEach((piece) => {
     // Only on the far kerb: on the near one they would keep passing between the camera and the words.
@@ -99,25 +100,18 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
     }
   });
 
-  const hero = buildCar(coupe, beads, { paint: '#c3c6cc', base: 1.32, track: [0.845, 0.85] });
+  const hero = buildCar(coupe, beads, { paint: '#c3cbd8', metal: 0.94, base: 1.33, track: [0.928, 0.933], wheel: 0.363 });
   scene.add(hero.group);
 
-  type Cop = { car: CarParts; x: number; gap: number; lane: number; wake: ReturnType<typeof uniform<'float', number>> };
+  type Cop = { car: CarParts; x: number; gap: number; lane: number };
   const cops: Cop[] = [[8.8, -2.6], [13, 2.5], [20.5, -0.3]].slice(0, level.cops).map(([gap, lane]) => {
-    const car = buildCar(police, beads, { paint: '#0a0b0e', panel: '#c9ccd2', base: 1.42, track: [0.81, 0.81] });
-    const strength = uniform(1);
-    for (const x of [-0.66, 0.66]) {
-      const beam = buildBeam(strength);
-      beam.position.set(x, 0.67, -2.2);
-      beam.layers.set(1);
-      car.group.add(beam);
-    }
+    const car = buildCar(police, beads, { paint: '#0a0b0e', panel: '#c9ccd2', metal: 0, base: 1.42, track: [0.81, 0.81], wheel: 0.345 });
     scene.add(car.group);
-    return { car, x: lane, gap, lane, wake: strength };
+    return { car, x: lane, gap, lane };
   });
 
   // The lead police car lights up the hero from behind and throws its shadow down the road.
-  const chaseLight = new SpotLight('#dbe6ff', 360, 60, 0.42, 0.65, 1.7);
+  const chaseLight = new SpotLight('#dbe6ff', 210, 60, 0.42, 0.65, 1.7);
   chaseLight.castShadow = true;
   chaseLight.shadow.mapSize.setScalar(level.shadow);
   chaseLight.shadow.camera.near = 1.5;
@@ -179,7 +173,10 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
     const pose_ = (car: CarParts, x: number, z: number, turn: number, lean: number, bob: number) => {
       car.group.position.set(x, Math.sin(time * 7.7 + z) * 0.004, z);
       car.group.rotation.set(bob, turn, lean);
-      for (const w of car.wheels) w.rotation.x = (-travelled / WHEEL_R) * w.userData.side;
+      const fast = speed > 9;
+      for (const m of car.spokes) m.visible = !fast;
+      for (const m of car.blurs) m.visible = fast;
+      for (const w of car.wheels) w.rotation.x = (-travelled / car.radius) * w.userData.side;
       car.steer.forEach((w, i) => (w.rotation.y = (i === 0 ? Math.PI : 0) + clamp(turn * 1.5, -0.4, 0.4)));
     };
     pose_(hero, laneX, 0, yaw, roll, pitch);
@@ -198,6 +195,7 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
       const flash = (b: number) => (b >= 0 && b < 0.5 ? (b % 0.17 < 0.11 ? 1 : 0.12) : 0.03);
       c.car.red.value = flash(beat);
       c.car.blue.value = flash(beat - 0.5);
+      live.beams[i].value.set(c.x, 0.67, z - 2.2, 70);
       if (i === 0) {
         live.red.value.set(c.x - 0.31, 1.6, z + 0.06);
         live.redPower.value = c.car.red.value * 34;
@@ -209,6 +207,7 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
         live.bluePower.value = c.car.blue.value * 46;
       }
     });
+    live.beams[3].value.set(laneX, 0.62, -2.1, 40);
     hero.brake.value = 0.5;
     ownLight.position.set(laneX, 0.66, -2.75);
     ownLight.target.position.set(laneX - Math.sin(yaw) * 14, 0, -16);
@@ -251,22 +250,15 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
   };
   resize();
 
-  // What the paint reflects: the street itself, seen once from where the car stands.
+  // Pictures of the house fronts, for everything that reflects them.
   {
-    const hidden: Object3D[] = [road.mesh, hero.group, ...cops.map((c) => c.car.group), rain.mesh, ...sprays];
-    for (const o of hidden) o.visible = false;
-    const wet = new Mesh(new BoxGeometry(60, 0.1, 600), new MeshBasicNodeMaterial({ color: '#0a090a' }));
-    wet.position.y = -0.1;
-    scene.add(wet);
-    const pmrem = new PMREMGenerator(renderer);
-    const seen = pmrem.fromScene(scene, 0.02, 0.1, 500, { position: new Vector3(0, 1.4, 0) });
-    scene.environment = seen.texture;
-    scene.environmentIntensity = 2.4;
-    scene.remove(wet);
-    wet.geometry.dispose();
-    wet.material.dispose();
-    pmrem.dispose();
-    for (const o of hidden) o.visible = true;
+    const shown = scene.children.filter((o) => o !== city.group);
+    for (const o of shown) o.visible = false;
+    for (const b of live.beams) b.value.w = 0;
+    city.place(0, 0);
+    photographFronts(renderer, scene, level.fronts);
+    for (const o of shown) o.visible = true;
+    place(0);
   }
 
   let raf = 0;
@@ -377,7 +369,8 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
         o.geometry.dispose();
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose();
       });
-      for (const map of [asphalt, tone, street, beads, puff]) map.dispose();
+      skins.dispose();
+      for (const map of [asphalt, tone, street, rooms, beads, puff]) map.dispose();
       renderer.dispose();
     },
   };

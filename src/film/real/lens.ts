@@ -1,15 +1,16 @@
 import {
-  AgXToneMapping, Matrix4, RenderPipeline, SRGBColorSpace, Vector4, type PerspectiveCamera, type Scene, type WebGPURenderer,
+  AgXToneMapping, Matrix4, RenderPipeline, SRGBColorSpace, Vector3, Vector4, type Node, type PerspectiveCamera, type Scene, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, abs, clamp, dot, float, getViewPosition, hash, interleavedGradientNoise, length, max, mix, pass, pow, renderOutput, screenCoordinate, smoothstep,
+  Fn, abs, clamp, cos, dot, float, getViewPosition, hash, interleavedGradientNoise, length, max, mix, normalize, pass, pow, renderOutput, rtt, screenCoordinate, screenSize, sin, smoothstep,
   step, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
-import { live } from './light';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+import { live, mist } from './light';
 
-export type LensOptions = { samples: number; blurSteps: number; depth: boolean };
+export type LensOptions = { samples: number; blurSteps: number; depth: boolean; mist: number };
 
 /** Everything between the 3D scene and the screen: motion blur, focus, glow, film colour and grain. */
 export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera, options: LensOptions) {
@@ -26,8 +27,21 @@ export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: Perspe
   const picture = view.getTextureNode();
   let color: ReturnType<typeof vec4> = picture as unknown as ReturnType<typeof vec4>;
 
+  const depth = view.getTextureNode('depth');
+  const eye = uniform(new Vector3());
+  // Glowing air changes slowly across the picture, so a small copy is enough.
+  const air = rtt(
+    Fn(() => {
+      const at = uv();
+      const p = toWorld.mul(vec4(getViewPosition(at, depth.sample(at).r, unproject), 1)).xyz.toVar();
+      const away = p.sub(eye).toVar();
+      return vec4(mist(eye, normalize(away), length(away), interleavedGradientNoise(screenCoordinate), options.mist), 1);
+    })(),
+    null,
+    null,
+    { resolutionScale: 0.4 },
+  );
   if (options.blurSteps > 0) {
-    const depth = view.getTextureNode('depth');
     color = Fn(() => {
       const at = uv();
       const p = toWorld.mul(vec4(getViewPosition(at, depth.sample(at).r, unproject), 1)).xyz.toVar();
@@ -51,10 +65,21 @@ export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: Perspe
   }
   if (options.depth) color = dof(color, view.getViewZNode(), focus, 22, 0.9) as unknown as typeof color;
 
-  const glow = bloom(color, 0.42, 0.62, 1.15);
+  // Four taps in a small turning square hide the grain of the few steps.
+  const mistAt = Fn(() => {
+    const turn = interleavedGradientNoise(screenCoordinate).mul(6.283);
+    const a = vec2(cos(turn), sin(turn)).mul(3.2).div(screenSize).toVar();
+    const b = vec2(a.y.negate(), a.x);
+    const tap = (o: Node<'vec2'>) => air.sample(uv().add(o)).rgb;
+    return tap(a).add(tap(a.negate())).add(tap(b)).add(tap(b.negate())).mul(0.25);
+  })();
+  color = vec4(color.rgb.add(mistAt), 1);
+  const glow = bloom(color, 0.34, 0.7, 1.3);
   // White balance between the warm lamps and the blue night, as a camera would choose it.
-  const balanced = vec4(color.rgb.add(glow.rgb).mul(vec3(0.84, 0.97, 1.24)), 1);
-  const developed = renderOutput(balanced, AgXToneMapping, SRGBColorSpace);
+  const balanced = vec4(color.rgb.add(glow.rgb).mul(vec3(0.93, 0.985, 1.1)), 1);
+  const shown = renderOutput(balanced, AgXToneMapping, SRGBColorSpace);
+  // Bright edges stay jagged when they are smoothed before the film curve, so smooth them once more after it.
+  const developed = options.blurSteps > 0 ? (fxaa(shown) as unknown as typeof shown) : shown;
   const pipeline = new RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   pipeline.outputNode = Fn(() => {
@@ -77,6 +102,7 @@ export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: Perspe
     focus,
     still,
     draw() {
+      eye.value.copy(camera.position);
       unproject.value.copy(camera.projectionMatrixInverse);
       toWorld.value.copy(camera.matrixWorld);
       toScreen.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -85,6 +111,7 @@ export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: Perspe
     dispose() {
       view.dispose();
       glow.dispose();
+      air.dispose();
       pipeline.dispose();
     },
   };

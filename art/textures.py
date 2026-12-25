@@ -16,14 +16,6 @@ def normal(h,s):
     gx=(np.roll(h,-1,1)-np.roll(h,1,1))*s; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*s; l=np.sqrt(gx*gx+gy*gy+1); return -gx/l,gy/l
 def save(name,chs,q=88):
     Image.fromarray((np.clip(np.stack(chs,-1),0,1)*255+.5).astype('uint8')).save(name,quality=q,method=6)
-n=1024 # 1.6 m of asphalt
-d,i,r=stones(n,15000,1); size=r.random(15000)[i]; keep=(r.random(15000)>.22)[i]; top=r.random(15000)[i]
-edge=(d[...,1]-d[...,0])
-h=np.clip(edge/4.2,0,1)**.6*(.55+.45*size)*keep
-h=gf(h,.8,mode='wrap')+.10*u(fbm(n,.6,60,500,3))+.35*u(fbm(n,2.2,2,40,4))
-nx,ny=normal(h,3.2)
-tone=.5+.28*(top-.5)*keep-.22*(h<.35)
-save('asphalt.webp',[nx*.5+.5,ny*.5+.5,u(h)],86); save('asphalt-tone.webp',[gf(tone,.6,mode='wrap')]*3,80)
 # Macro: puddle height, stains, cracks (tile 24 m)
 m=1024; pud=u(fbm(m,3.0,2,60,7)); st=u(fbm(m,2.0,3,200,8))
 wx,wy=fbm(m,3,2,50,11)*10,fbm(m,3,2,50,12)*10

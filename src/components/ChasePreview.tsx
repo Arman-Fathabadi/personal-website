@@ -129,7 +129,7 @@ export default function ChasePreview({ children }: { children: React.ReactNode }
           </div>
         </section>
       </main>
-      <div className={styles.tools}>
+      <section className={styles.tools} aria-label="Test controls">
         <label>
           Picture quality
           <select value={quality} onChange={(e) => setQuality(e.target.value as Quality | '')}>
@@ -152,7 +152,12 @@ export default function ChasePreview({ children }: { children: React.ReactNode }
             {paused ? 'Play motion' : 'Pause motion'}
           </button>
         )}
-      </div>
+        <p className={styles.credit}>
+          Silver car: changed from{' '}
+          <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick,
+          Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+        </p>
+      </section>
     </div>
   );
 }

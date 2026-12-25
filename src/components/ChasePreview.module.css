@@ -55,3 +55,15 @@
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
+
+.credit {
+  flex-basis: 100%;
+  margin: 0;
+  padding-bottom: 0.4rem;
+  font-size: 0.875rem;
+}
+
+.credit a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

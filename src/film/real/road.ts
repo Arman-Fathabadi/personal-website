@@ -1,8 +1,9 @@
 import { Mesh, MeshStandardNodeMaterial, PlaneGeometry, type Texture, type UniformNode, type Vector4 } from 'three/webgpu';
 import {
   Fn, abs, clamp, exp, float, floor, fract, fwidth, length, max, mix, normalize, positionWorld, reflector, screenUV, sin,
-  output, smoothstep, step, texture, transformNormalToView, vec2, vec3, vec4,
+  interleavedGradientNoise, output, screenCoordinate, smoothstep, step, texture, transformNormalToView, vec2, vec3, vec4,
 } from 'three/tsl';
+import { PAVING, SKINS, skinColor, skinNormal, type Skins } from './skins';
 import { bump, fresnel, haze, live, LOOP, ROAD_HALF, scatter, street, streetLight, WALK } from './light';
 
 /** Cross-section of the street, pulled along its length: pavement, kerb, road, kerb, pavement. */
@@ -15,7 +16,7 @@ function section() {
   return shape;
 }
 
-export type RoadMaps = { asphalt: Texture; tone: Texture; street: Texture };
+export type RoadMaps = { asphalt: Texture; tone: Texture; street: Texture; skins: Skins };
 export type Footprint = UniformNode<'vec4', Vector4>;
 
 /**
@@ -30,7 +31,7 @@ export function buildRoad(maps: RoadMaps, cars: Footprint[], mirrorScale: number
 
   const macro = texture(maps.street, at.div(24)).toVar();
   const macro2 = texture(maps.street, at.div(vec2(57.6, 72)).add(0.37)).toVar();
-  const fine = texture(maps.asphalt, at.div(1.6)).toVar();
+  const fine = texture(maps.asphalt, at.div(2)).toVar();
   const fine2 = texture(maps.asphalt, at.div(4.8).add(0.21)).toVar();
   const side = abs(p.x);
   const road = smoothstep(ROAD_HALF + 0.02, ROAD_HALF - 0.02, side);
@@ -59,19 +60,20 @@ export function buildRoad(maps: RoadMaps, cars: Footprint[], mirrorScale: number
     return sum.mul(exp(p.z.abs().mul(-0.05)));
   })();
 
-  const rough = bump(maps.asphalt, at.div(1.6)).mul(0.5).add(bump(maps.asphalt, at.div(4.8).add(0.21)).mul(0.22));
+  const rough = bump(maps.asphalt, at.div(2)).mul(0.55).add(bump(maps.asphalt, at.div(4.8).add(0.21)).mul(0.1));
   const tilt = mix(rough, ripple.mul(0.22), puddle).toVar();
-  const normal = normalize(vec3(tilt.x, 1, tilt.y)).toVar();
+  const paving = vec2(PAVING, SKINS[PAVING][1]);
+  const slabs = skinNormal(maps.skins, vec2(s, p.x), paving, vec3(0, 1, 0), vec3(0, 0, 1));
+  const normal = normalize(mix(slabs, vec3(tilt.x, 1, tilt.y), road)).toVar();
 
   // Colour
-  const tone = texture(maps.tone, at.div(1.6)).r;
+  const tone = texture(maps.tone, at.div(2)).r;
   const crack = macro.b.mul(macro2.g.mul(0.6).add(0.4));
   const patch = step(0.62, macro2.g).mul(0.12);
   const asphalt = vec3(0.075, 0.074, 0.076)
     .mul(tone.mul(1.5).add(0.25)).mul(macro.g.mul(0.7).add(0.65)).mul(track.mul(-0.22).add(1)).mul(patch.oneMinus())
     .mul(crack.mul(0.75).oneMinus());
-  const slab = max(step(0.985, fract(p.x.div(1.33))), step(0.992, fract(s.div(2))));
-  const walk = vec3(0.15, 0.145, 0.14).mul(tone.mul(0.6).add(0.7)).mul(macro.g.mul(0.8).add(0.5)).mul(slab.mul(0.6).oneMinus());
+  const walk = skinColor(maps.skins, vec2(s, p.x), paving).mul(macro.g.mul(0.8).add(0.4)).mul(0.75);
   // Paint wears off where the stones stand proud.
   const worn = smoothstep(0.2, 0.55, fine2.b.mul(0.5).add(macro.g.mul(0.75)).sub(crack.mul(0.5)));
   const dash = step(abs(side.sub(3.6)), 0.07).mul(step(fract(s.div(9)), 0.4));
@@ -88,7 +90,7 @@ export function buildRoad(maps: RoadMaps, cars: Footprint[], mirrorScale: number
   albedo = mix(albedo, markColor, mark);
   albedo = mix(albedo, vec3(0.05).add(tread.mul(0.05)).sub(rim.mul(0.04)), lid);
   // Wet stone is darker than dry stone.
-  albedo = albedo.mul(mix(0.72, 0.3, puddle));
+  albedo = albedo.mul(mix(0.5, 0.2, puddle));
 
   // Shade under each car
   const shade = Fn(() => {
@@ -107,20 +109,21 @@ export function buildRoad(maps: RoadMaps, cars: Footprint[], mirrorScale: number
   const mirrored = Fn(() => {
     const far = clamp(p.sub(vec3(0)).length().div(60), 0, 1);
     const uv = screenUV.flipX().add(tilt.mul(vec2(0.022, 0.05)).mul(mix(1, 0.3, far)));
-    const spread = mix(0.085, 0.004, puddle);
-    const lod = mix(3, 0.4, puddle);
+    const spread = mix(0.15, 0.006, puddle);
+    const lod = mix(float(taps > 4 ? 3.1 : 3.8), 0.4, puddle);
+    const jitter = interleavedGradientNoise(screenCoordinate).mul(2).sub(1);
     const sum = vec3(0).toVar();
     let total = 0;
     for (let i = 0; i < taps; i++) {
-      const k = taps === 1 ? 0 : (i / (taps - 1)) * 2 - 1;
-      const w = 1 - Math.abs(k) * 0.7;
+      const k = ((i + 0.5) / taps) * 2 - 1;
+      const w = 1 - Math.abs(k) * 0.75;
       total += w;
-      const tap = mirror.sample(uv.add(vec2(0, spread.mul(k)))).level(lod) as unknown as ReturnType<typeof vec3>;
-      sum.addAssign(tap.rgb.min(6).mul(w));
+      const tap = mirror.sample(uv.add(vec2(0, spread.mul(jitter.mul(0.55).div(taps).add(k))))).level(lod) as unknown as ReturnType<typeof vec3>;
+      sum.addAssign(tap.rgb.min(16).mul(w));
     }
     return sum.div(total);
   })();
-  const shine = fresnel(normalize(mix(vec3(0, 1, 0), normal, 0.35)), 0.03).mul(mix(0.5, 1, puddle)).mul(mix(0.55, 1, road));
+  const shine = fresnel(normalize(mix(vec3(0, 1, 0), normal, 0.5)), 0.03).mul(mix(0.95, 1, puddle)).mul(mix(0.6, 1, road));
 
   material.colorNode = albedo.mul(shade);
   material.roughnessNode = mix(0.78, 0.42, puddle);
