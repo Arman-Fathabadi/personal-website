@@ -83,7 +83,9 @@ export default function Film({ children }: { children: React.ReactNode }) {
     /** `seen` is the moment on screen, which waits at the edge of a scene while the next one is loading. */
     let seen = 0;
     const words = (t: number) => {
+      let still = 0;
       for (const s of stops) {
+        still = Math.max(still, near(t, value(s)));
         // Words leave with the camera, or before they would scroll up into the header.
         const leaving = s.firstElementChild!.getBoundingClientRect().top < 0;
         const top = s.querySelector('h1, h2')!.getBoundingClientRect().top;
@@ -102,9 +104,11 @@ export default function Film({ children }: { children: React.ReactNode }) {
       host.dataset.header = (tone?.dark ?? !within(BRIGHT_TOP)) ? 'light' : 'dark';
       if (within(BRIGHT_BOTTOM)) host.dataset.bright = seen < WARM ? 'blue' : 'warm';
       else delete host.dataset.bright;
-      host.toggleAttribute('data-solid', !!tone);
+      host.style.setProperty('--between', (tone ? 0 : 1 - still).toFixed(3));
       host.dataset.scene = String(scene);
-      host.toggleAttribute('data-covered', covers.some(over(window.innerWidth - 40, window.innerHeight - 24)));
+      // On phones the buttons are at the top, elsewhere at the bottom.
+      const low = window.innerWidth > 640 ? window.innerHeight - 24 : 82;
+      host.toggleAttribute('data-covered', covers.some(over(window.innerWidth - 40, low)));
     };
 
     const onScroll = () => {
@@ -225,6 +229,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
           <style>{`.${styles.stop} { height: 100vh !important } .${styles.live} { display: none }`}</style>
         </noscript>
         <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+        {moves && <div className={styles.hush} aria-hidden="true" />}
         {children}
         {moves && (
           <div className={styles.controls}>

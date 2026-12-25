@@ -88,25 +88,48 @@
   display: none;
 }
 
-/* On the way between two stops, blocks and keys pass behind the menu and the buttons. */
-.top::before,
-.controls::before {
+/* On the way between two stops, letters, blocks and coins pass behind the menu. */
+.top::before {
   content: '';
   position: absolute;
   z-index: -1;
+  inset: 0 0 -5rem;
+  pointer-events: none;
+  opacity: var(--between, 0);
+  background: linear-gradient(rgb(var(--veil) / 0.8), rgb(var(--veil) / 0.74) 38%, rgb(var(--veil) / 0.25) 74%, rgb(var(--veil) / 0));
+  transition: opacity 200ms;
+}
+
+/* The calculator's keys have letters of their own and the sand is bright, so behind the sound and pause buttons the picture goes out of focus. Words stay above this. */
+.hush {
+  position: fixed;
+  right: calc(var(--gutter) - 4.25rem);
+  bottom: -1.75rem;
+  width: 28rem;
+  height: 8rem;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 300ms;
+  background: rgb(var(--veil) / 0.6);
+  backdrop-filter: blur(9px);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent);
+  transition: opacity 200ms;
 }
 
-.top::before {
-  inset: 0 0 -3rem;
-  background: linear-gradient(rgb(var(--veil) / 0.8) 40%, rgb(var(--veil) / 0));
+.film {
+  --veil: 42 7 25;
 }
 
-.controls::before {
-  inset: -3.5rem -4rem -3rem -7rem;
-  background: radial-gradient(closest-side, rgb(var(--veil) / 0.85) 55%, rgb(var(--veil) / 0));
+.film[data-header='dark'] {
+  --veil: 255 196 166;
+}
+
+.film[data-scene='1'] {
+  --veil: 7 11 38;
+}
+
+.film[data-scene='3'],
+.film[data-scene='4'] {
+  --veil: 13 40 80;
 }
 
 .film[data-bright='blue'] {
@@ -117,8 +140,9 @@
   --veil: 243 214 191;
 }
 
-.film[data-bright]:not([data-solid]) .top::before,
-.film[data-bright] .controls::before {
+.film[data-bright]:not([data-covered]) .hush,
+.film[data-scene='3']:not([data-covered]) .hush,
+.film[data-scene='4']:not([data-covered]) .hush {
   opacity: 1;
 }
 
@@ -479,8 +503,8 @@
   position: absolute;
   z-index: -1;
   inset: 0 0 auto;
-  height: 7rem;
-  background: linear-gradient(rgb(42 7 25 / 0.75), rgb(42 7 25 / 0));
+  height: 9rem;
+  background: linear-gradient(rgb(42 7 25 / 0.8), rgb(42 7 25 / 0.6) 45%, rgb(42 7 25 / 0));
 }
 
 /* Phones: the scene fills the top, so the words sit at the bottom. */
@@ -510,14 +534,19 @@
     pointer-events: none;
   }
 
+  .film[data-scene='0'][data-header] {
+    --veil: 42 7 25;
+  }
+
   .first,
-  .film[data-scene='0'] .top {
+  .film[data-scene='0'] .top,
+  .film[data-scene='0'][data-header] .control {
     color: var(--salt);
   }
 
   .opening .words::before {
     background:
-      linear-gradient(rgb(42 7 25 / 0.7), rgb(42 7 25 / 0) 8rem),
+      linear-gradient(rgb(42 7 25 / 0.78), rgb(42 7 25 / 0.55) 4.5rem, rgb(42 7 25 / 0) 10rem),
       linear-gradient(to top, rgb(42 7 25 / 0.92) 30%, rgb(42 7 25 / 0) 60%);
   }
 
@@ -674,6 +703,21 @@
   }
 }
 
+@media (max-width: 54rem) {
+  .hush {
+    width: 11.5rem;
+  }
+
+  .controlLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 40rem) {
   .top {
     font-size: 1rem;
@@ -696,18 +740,26 @@
     padding-inline: 0.6rem;
   }
 
-  /* Icon only, level with the buttons. */
+  /* Icon only, and under the menu: down by the buttons there is no room. */
   .controls {
-    bottom: max(1.6rem, 5vh);
+    top: 3.75rem;
+    bottom: auto;
   }
 
-  .controlLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .film[data-header='dark'] .control {
+    color: var(--dusk);
+  }
+
+  .film[data-bright][data-header='dark'] .control {
+    color: var(--ink);
+  }
+
+  .hush {
+    display: none;
+  }
+
+  .top::before {
+    bottom: -7rem;
   }
 }
 
