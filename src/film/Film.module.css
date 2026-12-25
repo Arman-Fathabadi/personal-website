@@ -768,6 +768,11 @@
   .top::before {
     bottom: -7rem;
   }
+
+  /* The tallest coins stand right behind the icons. */
+  .film[data-scene='4'] .top::before {
+    opacity: max(var(--between, 0), 0.75);
+  }
 }
 
 /* Small phones keep the function box and drop the sentence above it. */
