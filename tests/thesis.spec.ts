@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { networks } from '../src/data/thesis';
+import { pages, thesisShown } from './site';
 
 const cut = (threads: readonly (readonly number[])[], sides: readonly number[]) => threads.filter(([a, b]) => sides[a] !== sides[b]).length;
 
@@ -11,7 +12,17 @@ test('the best cuts of the puzzle are the best there are', () => {
   }
 });
 
+test('nothing on the site mentions the thesis before it is shown', async ({ page }) => {
+  test.skip(thesisShown, 'This build shows it');
+  for (const path of pages) {
+    await page.goto(path);
+    expect(await page.content(), path).not.toMatch(/thesis/i);
+  }
+  expect((await page.request.get('/thesis/')).status()).toBe(404);
+});
+
 test('visitors can cut the network and read the results', async ({ page }) => {
+  test.skip(!thesisShown, 'This build has no thesis page');
   await page.goto('/thesis/');
   await expect(page.getByText('0 of 10 threads cut')).toBeVisible();
   const pin = page.getByRole('button', { name: 'Pin 1' });

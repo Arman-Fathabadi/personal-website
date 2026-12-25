@@ -1,7 +1,11 @@
+import { existsSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects';
 
-export const pages = ['/', '/at-a-glance/', '/thesis/', ...projects.map((p) => `/projects/${p.slug}/`), '/system/'];
+/** Only the test address shows the thesis page for now, see next.config. */
+export const thesisShown = existsSync('dist/thesis/index.html');
+
+export const pages = ['/', '/at-a-glance/', ...(thesisShown ? ['/thesis/'] : []), ...projects.map((p) => `/projects/${p.slug}/`), '/system/'];
 
 /** Collects everything the browser complains about: script errors, missing files, blocked scripts. */
 export function complaints(page: Page) {

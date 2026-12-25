@@ -19,7 +19,7 @@ const colors = [
   { name: 'Midnight', token: '--midnight', on: '--salt', use: 'FatalChase' },
   { name: 'Sky', token: '--sky', on: '--ink', use: 'Scientific Calculator' },
   { name: 'Key', token: '--key', on: '--ink', use: 'Its main button' },
-  { name: 'Mat', token: '--mat', on: '--salt', use: 'The thesis' },
+  ...(process.env.THESIS ? [{ name: 'Mat', token: '--mat', on: '--salt', use: 'The thesis' }] : []),
   { name: 'Board', token: '--board', on: '--ink', use: 'PrepTime' },
   { name: 'Today', token: '--today', on: '#fff', use: 'Its main button' },
   { name: 'Noon', token: '--noon', on: '#fff', use: 'Budget Wizer' },

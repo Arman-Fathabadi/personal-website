@@ -8,15 +8,20 @@ const edition = (folder) => {
   return hash.digest('hex').slice(0, 8);
 };
 
+// The thesis page waits for Arman's yes. Until then only the test address shows it: `THESIS=shown npm run build`.
+const thesis = process.env.THESIS === 'shown';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
   distDir: 'dist',
   trailingSlash: true,
   images: { unoptimized: true },
+  pageExtensions: ['ts', 'tsx', ...(thesis ? ['thesis.tsx'] : [])],
   env: {
     FILM_EDITION: edition('public/film'),
     SHARE_EDITION: edition('public/share'),
+    THESIS: thesis ? 'shown' : '',
   },
 };
 

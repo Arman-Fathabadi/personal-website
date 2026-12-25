@@ -63,20 +63,22 @@ export default function Glance() {
           </article>
         ))}
 
-        <article className={`${styles.band} ${styles.mat}`}>
-          <h2 className={styles.name}>
-            <Link href="/thesis/">Thesis</Link>
-          </h2>
-          <div className={styles.what}>
-            <p>How deep should a quantum circuit be when every step can go wrong? Simulated in Python with Qiskit, 2026 to 2027.</p>
-            <p className={styles.links}>
-              <Link href="/thesis/">Try the puzzle</Link>
-              <a href={thesis.source}>Source code</a>
-            </p>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/film/glance-5.webp?v=${process.env.FILM_EDITION}`} alt="" width={800} height={400} />
-        </article>
+        {process.env.THESIS && (
+          <article className={`${styles.band} ${styles.mat}`}>
+            <h2 className={styles.name}>
+              <Link href="/thesis/">Thesis</Link>
+            </h2>
+            <div className={styles.what}>
+              <p>How deep should a quantum circuit be when every step can go wrong? Simulated in Python with Qiskit, 2026 to 2027.</p>
+              <p className={styles.links}>
+                <Link href="/thesis/">Try the puzzle</Link>
+                <a href={thesis.source}>Source code</a>
+              </p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/film/glance-5.webp?v=${process.env.FILM_EDITION}`} alt="" width={800} height={400} />
+          </article>
+        )}
 
         <div className={styles.rest}>
           <section>
