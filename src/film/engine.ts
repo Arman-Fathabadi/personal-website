@@ -289,29 +289,39 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
 
   /*
    * Mirrors and shadows ask for their pipelines in the middle of a picture and would hold it up until the graphics driver is
-   * done, which takes long on a first visit. While a scene is prepared, they are left out until their pipelines are ready.
+   * done, which takes long on a first visit. While the film runs, whatever still lacks its pipeline is left out of a picture
+   * and joins as soon as it is ready.
    */
   const backend = renderer.backend as unknown as { createRenderPipeline(thing: unknown, waiting: Promise<void>[] | null): void };
   const createPipeline = backend.createRenderPipeline;
   const pipelines: Promise<void>[] = [];
+  let working = 0;
   const inBackground = async (work: () => void | Promise<void>) => {
-    if (shown >= 0) backend.createRenderPipeline = (thing, waiting) => createPipeline.call(backend, thing, waiting ?? pipelines);
+    if (!working++) backend.createRenderPipeline = (thing, waiting) => createPipeline.call(backend, thing, waiting ?? pipelines);
     try {
-      await work();
+      const done = work();
+      // Only what takes longer waits, so that nothing drawn right after this is left out as well.
+      if (done) await done;
     } finally {
-      backend.createRenderPipeline = createPipeline;
+      if (!--working) backend.createRenderPipeline = createPipeline;
     }
-    while (pipelines.length) await Promise.all(pipelines.splice(0));
   };
+  let arrived: Promise<unknown> = Promise.resolve();
+  /** Resolves once every pipeline asked for so far is ready. */
+  const arrive = () => (arrived = Promise.all([arrived, ...pipelines.splice(0)]));
   /** Prepares the materials of a scene, and with them its mirrors and shadows. */
   const compile = async (shot: Shot) => {
     const scene = lens.view.scene;
-    lens.view.scene = shot.scene;
-    await inBackground(() => {
+    const work = () => {
+      lens.view.scene = shot.scene;
       const compiled = lens.view.compileAsync(renderer);
       lens.view.scene = scene;
       return compiled;
-    });
+    };
+    // The first scene has nothing to hold up, and has to be complete when it appears.
+    if (shown < 0) return work();
+    await inBackground(work);
+    await arrive();
   };
   /**
    * The same a few things at a time, for while another scene is on screen: mirrors and shadows are prepared in one go for
@@ -365,6 +375,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
           place(0, before, clampTo(before));
           lens.show(ready[before]!.scene, ready[before]!.film);
         });
+        await arrive();
       }
       await pause();
     })());
@@ -394,7 +405,10 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     if (index < 0) return;
     if (index !== shown) show(index, Math.abs(index - shown) === 1 && t <= CUT);
     place(dt, index, clampTo(index));
-    lens.draw();
+    if (raf) {
+      void inBackground(() => lens.draw());
+      void arrive();
+    } else lens.draw();
     loadAhead();
   };
 
