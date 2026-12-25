@@ -9,8 +9,9 @@ import styles from './Film.module.css';
 /** Share of the screen height you can scroll at a stop before the camera sets off. */
 const HOLD = 0.3;
 
-/** Stretches of the film that are bright enough for dark text on the menu and the buttons. */
-const BRIGHT = [[0, 0.5], [1.62, 3.44]];
+/** Stretches of the film that are bright enough for dark text: at the top, where the menu is, and at the bottom, where the buttons are. */
+const BRIGHT_TOP = [[0, 0.5], [1.62, 3.44]];
+const BRIGHT_BOTTOM = [[1.62, 3.44]];
 
 const near = (t: number, stop: number) => {
   const d = Math.min(1, Math.max(0, (Math.abs(t - stop) - 0.035) / 0.09));
@@ -77,6 +78,8 @@ export default function Film({ children }: { children: React.ReactNode }) {
       return from + (to - from) * (reduce.matches ? Math.round(share) : share);
     };
 
+    /** `seen` is the moment on screen, which waits at the edge of a scene while the next one is loading. */
+    let seen = 0;
     const words = (t: number) => {
       for (const s of stops) {
         // Words leave with the camera, or before they would scroll up into the header.
@@ -93,9 +96,9 @@ export default function Film({ children }: { children: React.ReactNode }) {
       };
       const tone = tones.find(({ element }) => over(80, 52)(element) || over(window.innerWidth - 80, 52)(element));
       header.style.backgroundColor = tone?.color ?? '';
-      const bright = BRIGHT.some(([from, to]) => t >= from && t < to);
-      host.dataset.header = (tone?.dark ?? !bright) ? 'light' : 'dark';
-      host.toggleAttribute('data-bright', bright);
+      const within = (stretches: number[][]) => stretches.some(([from, to]) => seen >= from && seen < to);
+      host.dataset.header = (tone?.dark ?? !within(BRIGHT_TOP)) ? 'light' : 'dark';
+      host.toggleAttribute('data-bright', within(BRIGHT_BOTTOM));
       host.dataset.scene = String(scene);
       host.toggleAttribute('data-covered', covers.some(over(window.innerWidth - 40, window.innerHeight - 24)));
     };
@@ -121,7 +124,8 @@ export default function Film({ children }: { children: React.ReactNode }) {
           reach: [value(stops[0]), value(stops[stops.length - 1])],
           quality: (query.get('quality') as Quality) || undefined,
           webgl: query.has('webgl'),
-          onFrame: (t) => {
+          onFrame: (t, shown) => {
+            seen = shown;
             words(t);
             if (film) sound.current?.follow(film);
           },

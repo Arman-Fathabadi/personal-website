@@ -82,8 +82,8 @@ export type FilmOptions = {
   at?: number;
   /** First and last film position the page can reach. Scenes outside are never loaded. */
   reach?: [first: number, last: number];
-  /** Called with the film position after every drawn frame. */
-  onFrame?: (t: number) => void;
+  /** Called after every drawn frame with the film position, and with the one on screen, which waits while a scene is loading. */
+  onFrame?: (t: number, seen: number) => void;
 };
 
 /** False for a function that has no value anywhere on the paper, checked without the scene being loaded. */
@@ -285,13 +285,32 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   };
 
   const pause = () => new Promise<void>((r) => (shown < 0 ? r() : setTimeout(r, 30)));
+
+  /*
+   * Mirrors and shadows ask for their pipelines in the middle of a picture and would hold it up until the graphics driver is
+   * done, which takes long on a first visit. While a scene is prepared, they are left out until their pipelines are ready.
+   */
+  const backend = renderer.backend as unknown as { createRenderPipeline(thing: unknown, waiting: Promise<void>[] | null): void };
+  const createPipeline = backend.createRenderPipeline;
+  const pipelines: Promise<void>[] = [];
+  const inBackground = async (work: () => void | Promise<void>) => {
+    if (shown >= 0) backend.createRenderPipeline = (thing, waiting) => createPipeline.call(backend, thing, waiting ?? pipelines);
+    try {
+      await work();
+    } finally {
+      backend.createRenderPipeline = createPipeline;
+    }
+    while (pipelines.length) await Promise.all(pipelines.splice(0));
+  };
   /** Prepares the materials of a scene, and with them its mirrors and shadows. */
   const compile = async (shot: Shot) => {
     const scene = lens.view.scene;
     lens.view.scene = shot.scene;
-    const compiled = lens.view.compileAsync(renderer);
-    lens.view.scene = scene;
-    await compiled;
+    await inBackground(() => {
+      const compiled = lens.view.compileAsync(renderer);
+      lens.view.scene = scene;
+      return compiled;
+    });
   };
   /**
    * The same a few things at a time, for while another scene is on screen: mirrors and shadows are prepared in one go for
@@ -331,17 +350,21 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
       if (closed) return shot.dispose();
       ready[index] = shot;
       if (shown < 0) return;
-      // One hidden picture sets up what is left.
-      await pause();
-      const before = shown;
-      const keep = { t, lastZ, travelled, speed };
-      const from = SHOTS[index - 1]?.to ?? 0;
-      place(0, index, clamp(t, from + 0.02, SHOTS[index].to - 0.02));
-      lens.show(shot.scene, shot.film);
-      lens.draw(true);
-      ({ lastZ, travelled, speed } = keep);
-      place(0, before, clampTo(before));
-      lens.show(ready[before]!.scene, ready[before]!.film);
+      // Two hidden pictures set up what is left: the first asks for it, the second has everything.
+      for (let i = 0; i < 2 && !closed; i++) {
+        await pause();
+        await inBackground(() => {
+          const before = shown;
+          const keep = { t, lastZ, travelled, speed };
+          const from = SHOTS[index - 1]?.to ?? 0;
+          place(0, index, clamp(t, from + 0.02, SHOTS[index].to - 0.02));
+          lens.show(shot.scene, shot.film);
+          lens.draw(true);
+          ({ lastZ, travelled, speed } = keep);
+          place(0, before, clampTo(before));
+          lens.show(ready[before]!.scene, ready[before]!.film);
+        });
+      }
       await pause();
     })());
   /** The film waits at the edge of the current scene while the next one is still loading. */
@@ -399,7 +422,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     cruise = damp(cruise, hushed || still ? 0 : CRUISE * during(t, 0.5, 0.8, 1.2, 1.6), 5, dt);
     lens.hold.value = Math.max(0, lens.hold.value - dt / 0.45);
     draw(dt);
-    options.onFrame?.(t);
+    options.onFrame?.(t, shown < 0 ? t : clampTo(shown));
   };
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
@@ -462,7 +485,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
         drive.rest();
         if (!raf) {
           draw();
-          options.onFrame?.(t);
+          options.onFrame?.(t, shown < 0 ? t : clampTo(shown));
         }
       }
     },

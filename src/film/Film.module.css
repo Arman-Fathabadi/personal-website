@@ -76,7 +76,7 @@
   color: var(--salt);
 }
 
-.film[data-bright]:not([data-scene='0']) .top {
+.film[data-bright][data-header='dark'] .top {
   color: var(--ink);
 }
 
