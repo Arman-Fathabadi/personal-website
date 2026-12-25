@@ -76,12 +76,16 @@
   color: var(--salt);
 }
 
-.film[data-bright][data-header='dark'] .top {
+.film[data-bright][data-header='dark']:not([data-gold]) .top {
   color: var(--ink);
 }
 
 .film[data-bright] .control {
   color: var(--ink);
+}
+
+.film[data-bright='gold'] .control {
+  color: var(--dusk);
 }
 
 .film[data-covered] .controls {
@@ -141,10 +145,27 @@
   --veil: 243 214 191;
 }
 
+.film[data-gold] {
+  --veil: 216 162 106;
+}
+
+/* Text scrolls by under the menu and is gone before it reaches the words there. */
+.ready.film[data-under] .top::before {
+  opacity: 1;
+  background: linear-gradient(rgb(var(--veil) / 0.98) 5rem, rgb(var(--veil) / 0) 9rem);
+}
+
 .film[data-bright]:not([data-covered]) .hush,
 .film[data-scene='3']:not([data-covered]) .hush,
-.film[data-scene='4']:not([data-covered]) .hush {
+.film[data-scene='4']:not([data-covered]) .hush,
+.film[data-scene='5']:not([data-covered]) .hush {
   opacity: 1;
+}
+
+/* The buttons are on the sleeve of the jacket here. */
+.film[data-scene='5']:not([data-bright]) .hush {
+  background: rgb(26 14 14 / 0.6);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
 }
 
 .name:hover,
@@ -207,10 +228,34 @@
   --shade: 243 214 191;
 }
 
-/* The about page slides over this one, so nothing has to travel. */
-.coins {
-  height: 140vh;
-  height: 140lvh;
+.about {
+  --fg: var(--dusk);
+  --shade: 240 188 118;
+
+  height: 240vh;
+  height: 240lvh;
+}
+
+/* A page of text in front of the evening sky, then an empty stretch of road for the sunrise. */
+.evening {
+  position: relative;
+  padding-bottom: 200vh;
+  padding-bottom: 200lvh;
+  background: var(--ember);
+  color: var(--salt);
+}
+
+.ready .evening:not([data-late]) {
+  background: none;
+}
+
+.ready .night {
+  padding-block: 32vh;
+  background: linear-gradient(rgb(42 7 25 / 0), rgb(42 7 25 / 0.62) 36vh calc(100% - 36vh), rgb(42 7 25 / 0));
+}
+
+.flat .evening {
+  padding-bottom: 0;
 }
 
 /* The only scene on a project page: the text below follows straight on. */
@@ -273,12 +318,14 @@
 /* These skies are empty on the left, so the words go there. */
 .opening .words,
 .week .words,
-.coins .words {
+.coins .words,
+.about .words {
   justify-content: flex-start;
 }
 
 .week .words,
-.coins .words {
+.coins .words,
+.about .words {
   padding-top: max(6rem, 16vh);
 }
 
@@ -296,7 +343,8 @@
 .chase .words::before,
 .graph .words::before,
 .week .words::before,
-.coins .words::before {
+.coins .words::before,
+.about .words::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -355,6 +403,10 @@
 .week .body,
 .coins .body {
   max-width: 27rem;
+}
+
+.about .words > p {
+  max-width: 29rem;
 }
 
 .quiet {
@@ -506,6 +558,15 @@
   z-index: -1;
 }
 
+/* The menu brings its own shade once the 3D runs; this one would come up the screen as a dark edge. */
+.ready .contact:not([data-late])::before {
+  content: none;
+}
+
+.film[data-scene='7'] .top::before {
+  opacity: 1;
+}
+
 .contact::before {
   content: '';
   position: absolute;
@@ -519,7 +580,8 @@
 @media (max-aspect-ratio: 9/10) {
   .opening .words,
   .week .words,
-  .coins .words {
+  .coins .words,
+  .about .words {
     justify-content: flex-end;
   }
 
@@ -570,6 +632,11 @@
       linear-gradient(to top, rgb(var(--shade) / 0.95) 30%, rgb(var(--shade) / 0) 60%);
   }
 
+  /* The photo ends where this is solid. */
+  .about .words::before {
+    background: linear-gradient(to top, rgb(var(--shade)) 45%, rgb(var(--shade) / 0) 53%);
+  }
+
   .chase .words::before {
     background:
       linear-gradient(rgb(7 11 38 / 0.8), rgb(7 11 38 / 0) 7rem),
@@ -606,6 +673,10 @@
   .week .body,
   .coins .body {
     max-width: 19rem;
+  }
+
+  .about .words > p {
+    max-width: 38vw;
   }
 
   .graph .body {
@@ -778,6 +849,21 @@
 
 /* Small phones keep the function box and drop the sentence above it. */
 @media (max-height: 42rem) and (max-aspect-ratio: 9/10) {
+  .about .words {
+    gap: 0.6rem;
+    padding-bottom: 1rem;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+  }
+
+  .about .words > p:first-of-type {
+    font-size: 1.1875rem;
+  }
+
+  .about .words::before {
+    background: linear-gradient(to top, rgb(var(--shade)) 50%, rgb(var(--shade) / 0) 58%);
+  }
+
   .graph .body {
     display: none;
   }

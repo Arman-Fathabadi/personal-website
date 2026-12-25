@@ -15,7 +15,7 @@ export type Level = (typeof LEVELS)[Quality];
 
 /** One instant of the film, worked out once and handed to whichever scene is on screen. The car stands at the origin. */
 export type Moment = {
-  /** Film position, 0 to 5. */
+  /** Film position, 0 to 7. */
   t: number;
   /** Seconds since the last picture; 0 when the film is moved by hand. */
   dt: number;
@@ -42,6 +42,10 @@ export type View = {
   shiftY: number;
   /** Distance that is sharp. */
   focus: number;
+  /** Metres around that which stay sharp; the scene's own number if left out. */
+  sharp?: number;
+  /** Share of the scene's light shafts. */
+  shafts?: number;
   /** How far the camera moves with the pointer. */
   sway: number;
 };
@@ -55,10 +59,14 @@ export type Shot = {
   sun?: Vector3;
   /** Footprints (x, z, half width, half length) of whatever travels with the camera and so stays sharp. */
   still?: Vector4[];
+  /** What the car does in a scene that drives it itself, for the sound. */
+  car?: { speed: number; slip: number };
   /** Puts everything where it belongs at this moment. */
   place(now: Moment): void;
   /** Puts the camera at `eye`, looking at `aim`. Without this the camera follows the car, and the road shakes it. */
   view?(t: number, tall: boolean, eye: Vector3, aim: Vector3): View;
+  /** Distance that is sharp in a scene with the car, when it is not the car. */
+  focus?(camera: PerspectiveCamera): number | undefined;
   /** Draws a function. */
   plot?(graph: Graph, now: boolean): void;
   /** Fills the weeks to come, or empties them again. */

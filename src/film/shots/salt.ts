@@ -3,7 +3,6 @@ import {
   Fn, abs, clamp, float, int, interleavedGradientNoise, length, max, mix, normalLocal, normalize, positionWorld, reflector, screenCoordinate, screenUV,
   smoothstep, texture, uniform, vec2, vec3,
 } from 'three/tsl';
-import { CUT } from '../camera';
 import { buildLetters } from '../letters';
 import { buildDust } from '../air';
 import { buildCar, HERO, poseCar } from '../cars';
@@ -17,7 +16,7 @@ const LETTERS_Z = -52;
 type Place = UniformNode<'vec4', Vector4>;
 
 /** A dried salt lake with a road across it. `drive` is how far along the car is. */
-async function buildFlat(kit: Kit, spec: DaySpec, wet: number) {
+export async function buildFlat(kit: Kit, spec: DaySpec, wet: number) {
   const [map, salt, street, asphalt, tone, puff] = await Promise.all([
     kit.sky(spec.sky), kit.picture('salt'), kit.picture('street'), kit.picture('asphalt'), kit.picture('asphalt-tone'), kit.picture('puff'),
   ]);
@@ -179,33 +178,4 @@ export const makeOpening: MakeShot = async (kit) => {
     },
   };
   return shot;
-};
-
-/** Contact: the car stands still and looks at a huge sun. */
-export const makeLast: MakeShot = async (kit) => {
-  const flat = await buildFlat(kit, {
-    sky: 'last', tint: [0.98, 0.4, 0.33], color: 1.45, cap: 0.9, hills: { high: 2.6, color: '#4a3036', seed: 9, clear: 0.8 }, sunTurn: 0, sunLift: 6.2, sun: '#ff9a52', power: 6, disc: 8.5, body: 2.4, glow: 0.12,
-    ground: '#b9aa9c', road: { color: '#2a2625', half: ROAD }, thick: 0.0011, layer: 60,
-  }, 0.03);
-  const { scene, day, drive, blocks, hero } = flat;
-  return {
-    scene,
-    sun: day.toSun,
-    film: {
-      exposure: 0.72, balance: [1, 1, 1], color: 1.15, contrast: 0.6, shadows: [0.98, 0.94, 1.05], lights: [1.03, 1, 0.96],
-      bloom: 0.25, corners: 0.4, sharp: 90, bokeh: 0.35, shafts: 0.04,
-    },
-    place({ t, z, drive: d, travelled, speed }) {
-      drive.value = z;
-      // Parked at an angle.
-      poseCar(hero, d, d.x, 0, travelled, speed, t > CUT ? 0.62 : 0);
-      blocks[0].value.set(d.x, 0, 1.3, 1.9);
-      hero.lamps.value = 0.5;
-      hero.brake.value = 0.35;
-      day.aimSun(0, -4, 16);
-    },
-    dispose() {
-      flat.mirror.dispose();
-    },
-  };
 };

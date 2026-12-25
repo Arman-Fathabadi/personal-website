@@ -182,6 +182,7 @@ export function buildLens(renderer: WebGPURenderer, camera: PerspectiveCamera, o
   return {
     smear,
     focus,
+    sharp,
     still,
     veil,
     veilColor,
@@ -204,12 +205,12 @@ export function buildLens(renderer: WebGPURenderer, camera: PerspectiveCamera, o
       bokeh.value = film.bokeh;
       glow.strength.value = film.bloom;
     },
-    /** Says where the sun is, as a direction, so that light can stream from it. */
-    sun(direction?: Vector3) {
+    /** Says where the sun is, as a direction, so that light can stream from it; `share` of what the scene asks for. */
+    sun(direction?: Vector3, share = 1) {
       if (!direction || !shafts) return void (sunAt.value.z = 0);
       at.copy(camera.position).addScaledVector(direction, 500).project(camera);
       const seen = at.z < 1 ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(at.x), Math.abs(at.y)) - 1) / 0.6) : 0;
-      sunAt.value.set(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5, shafts * seen);
+      sunAt.value.set(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5, shafts * share * seen);
     },
     /** Keeps the last picture, to melt it into the next scene. */
     keep() {

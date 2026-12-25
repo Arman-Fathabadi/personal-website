@@ -2,7 +2,7 @@ import {
   AgXToneMapping, Color, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, NoColorSpace, PCFShadowMap, PerspectiveCamera, RepeatWrapping,
   Texture, TextureLoader, Vector3, WebGPURenderer, type Object3D,
 } from 'three/webgpu';
-import { CUT, samplePose } from './camera';
+import { along, samplePose } from './camera';
 import type { Graph } from './expression';
 import { loadModel, type Model } from './cars';
 import { loadSky } from './day';
@@ -21,18 +21,6 @@ const EDITION = '?v=3';
 const CRUISE = 34;
 const { clamp, damp, degToRad, lerp } = MathUtils;
 
-/** Where the car is along the road at each moment of the film. */
-const DRIVE: [t: number, z: number][] = [
-  [0, 0], [0.12, -6], [0.45, -56], [0.6, -92], [1, -185], [1.2, -230], [1.46, -280], [1.56, -284], [3.42, -940], [3.75, -1050], [4, -1085], [5, -1300],
-];
-function along(t: number) {
-  let i = 0;
-  while (i < DRIVE.length - 2 && t > DRIVE[i + 1][0]) i++;
-  const [t0, z0] = DRIVE[i];
-  const [t1, z1] = DRIVE[i + 1];
-  return lerp(z0, z1, clamp((t - t0) / (t1 - t0), 0, 1));
-}
-
 /**
  * The scenes in order: where each one ends, and colour and brightness of the haze that hides the change to the next. Without a haze,
  * the last picture of one scene and the first of the next show the same thing in the same place.
@@ -42,14 +30,14 @@ const SHOTS: { to: number; haze?: [color: string, bright: number]; make: () => P
   { to: 1.56, make: () => import('./shots/street').then((m) => m.makeStreet) },
   { to: 2.47, make: () => import('./shots/calculator').then((m) => m.makeCalculator) },
   { to: 3.42, haze: ['#ffe2bd', 1.7], make: () => import('./shots/week').then((m) => m.makeWeek) },
-  { to: CUT, make: () => import('./shots/dunes').then((m) => m.makeDunes) },
-  { to: 5, make: () => import('./shots/salt').then((m) => m.makeLast) },
+  { to: 4.5, make: () => import('./shots/dunes').then((m) => m.makeDunes) },
+  { to: 7, make: () => import('./shots/lake').then((m) => m.makeLake) },
 ];
 /** Film distance over which the haze closes before a change, and opens after it. */
 const VEIL = 0.1;
 
 export type Film = {
-  /** Film position: opening, chase, calculator, week, dunes and the last sunset are 0 to 5. */
+  /** Film position: opening, chase, calculator, week, dunes, about, experience and contact are 0 to 7. */
   seek(t: number, now?: boolean): void;
   /** Pointer position from -1 to 1 on both axes. */
   point(x: number, y: number): void;
@@ -157,7 +145,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   const ready: (Shot | undefined)[] = [];
   const coming: (Promise<void> | undefined)[] = [];
   const indexAt = (t: number) => Math.max(0, SHOTS.findIndex((s) => t <= s.to));
-  const [first, last] = (options.reach ?? [0, CUT + 1]).map(indexAt);
+  const [first, last] = (options.reach ?? [0, 7]).map(indexAt);
 
   let closed = false;
   let detail = 1;
@@ -196,18 +184,19 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     drive.step(dt, clamp(keys || pointer.sx, -1, 1) * 2.7 * facing * during(at_, 0.7, 0.85, 1.35, 1.5), speed, time);
     const { x: behind, z: lag } = drive.trailing;
 
-    // The camera hangs behind the car a little, and shakes with the road.
+    // The camera hangs behind the car a little, and shakes with the road, until it lets go of the car.
     const calm = still ? 0 : 1;
+    const tied = 1 - soft(at_, 4, 4.06);
     const d = drive.now;
     eye.x += pointer.sx * lerp(0.5, 0.3, chase) * calm * facing + behind * 0.4;
     eye.y = Math.max(0.42, eye.y - pointer.sy * 0.28 * calm);
-    eye.z += clamp(lag, -0.5, 0.9) * calm;
+    eye.z += clamp(lag, -0.5, 0.9) * calm * tied;
     aim.x += pointer.sx * 0.45 * calm * facing + lerp(behind, d.x, 0.5) * 0.58;
     // Away from the chase the camera floats a little, so a resting scene still feels filmed.
     const drift = (1 - chase) * soft(at_, 1.2, 1.9) * calm;
     eye.x += Math.sin(time * 0.23) * 0.3 * drift;
     eye.y += Math.sin(time * 0.31) * 0.12 * drift;
-    const shake = calm * Math.min(speed / CRUISE, 1.4) * (0.004 + chase * 0.007);
+    const shake = calm * tied * Math.min(speed / CRUISE, 1.4) * (0.004 + chase * 0.007);
     camera.position.set(
       eye.x + (Math.sin(time * 21) + Math.sin(time * 33.7)) * shake,
       eye.y + (Math.sin(time * 26.3) + Math.sin(time * 41)) * shake,
@@ -215,7 +204,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     );
     camera.lookAt(aim);
     camera.rotateZ(d.roll * 0.4);
-    frameView(tall, pose, 1 + clamp(lag, 0, 0.8) * 0.05 * calm);
+    frameView(tall, pose, 1 + clamp(lag, 0, 0.8) * 0.05 * calm * tied);
 
     const now: Moment = { t: at_, dt, time, z, speed, travelled, drive: d, camera, facing, tall };
     for (const f of lens.still) f.value.set(0, 1e4, 0, 0);
@@ -223,8 +212,8 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     shot.place(now);
     shot.still?.forEach((f, i) => lens.still[i].value.copy(f));
     lens.sun(shot.sun);
-    lens.smear.value = still ? 0 : Math.min(speed, 60) / 150;
-    lens.focus.value = lerp(lens.focus.value, at.set(d.x, 0.7, 0).distanceTo(camera.position), dt ? 0.2 : 1);
+    lens.smear.value = still ? 0 : (Math.min(speed, 60) / 150) * tied;
+    lens.focus.value = lerp(lens.focus.value, shot.focus?.(camera) ?? at.set(d.x, 0.7, 0).distanceTo(camera.position), dt ? 0.2 : 1);
     closeHaze(index, at_);
   };
 
@@ -244,10 +233,12 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     camera.lookAt(aim);
     frameView(tall, view, 1);
     shot.place({ t: at_, dt, time, z: lastZ, speed, travelled, drive: drive.now, camera, facing: 1, tall });
+    speed = shot.car?.speed ?? 0;
     for (const f of lens.still) f.value.set(0, 1e4, 0, 0);
-    lens.sun(shot.sun);
+    lens.sun(shot.sun, view.shafts);
     lens.smear.value = 0;
     lens.focus.value = view.focus;
+    lens.sharp.value = view.sharp ?? shot.film.sharp;
     closeHaze(index, at_);
   };
 
@@ -405,7 +396,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     const want = indexAt(t);
     const index = ready[want] ? want : shown;
     if (index < 0) return;
-    if (index !== shown) show(index, Math.abs(index - shown) === 1 && t <= CUT);
+    if (index !== shown) show(index, Math.abs(index - shown) === 1);
     place(dt, index, clampTo(index));
     if (raf) {
       void inBackground(() => lens.draw());
@@ -490,13 +481,13 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
       return speed;
     },
     get slip() {
-      return drive.now.slip;
+      return ready[shown]?.car?.slip ?? drive.now.slip;
     },
     load: (to) => load(indexAt(to)),
     seek(to, now = false) {
       goal = to;
-      // Between the last two scenes there is no road, only a cut behind the about page.
-      if (now || still || to > CUT !== t > CUT) {
+      // A link to a place far away is a cut, not a flight through everything in between.
+      if (now || still || Math.abs(to - t) > 1.6) {
         t = to;
         lastZ = along(t);
         drive.rest();

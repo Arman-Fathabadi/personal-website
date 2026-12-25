@@ -20,6 +20,8 @@ const STACKS = [31, 22, 17, 9, 12, 7];
 const RADIUS = 3.7;
 const THICK = 0.82;
 const APART = 9.6;
+/** Light of the coin once it is the sun: looks the same here as the disc does in shots/lake.ts. */
+const SUNLIT = [2.2, 0.92, 0.16] as const;
 const { clamp: limit, lerp, smoothstep: ease } = MathUtils;
 
 /** Smooth random heights from -1 to 1. */
@@ -61,7 +63,7 @@ function desert() {
   };
 }
 
-/** Budget Wizer: huge gold coins sort themselves into a bar chart between desert dunes. */
+/** Budget Wizer: huge gold coins sort themselves into a bar chart between desert dunes. The top one leaves as the sun. */
 export const makeDunes: MakeShot = async (kit) => {
   const { small } = kit.level;
   const [map, street, asphalt, tone, sand, face, puff] = await Promise.all([
@@ -125,9 +127,14 @@ export const makeDunes: MakeShot = async (kit) => {
   /* Coins */
   const h = THICK / 2;
   const smudge = texture(street, vec2(p.x.add(s), p.y).div(5)).r;
-  const { shape: disc, material: gold } = buildCoin(day.air, { face, asphalt }, {
-    radius: RADIUS, thick: THICK, sides: small ? 48 : 96, smudge, open: smoothstep(-0.5, 3, p.y).mul(0.3).add(0.7),
-  });
+  const coin = { radius: RADIUS, thick: THICK, sides: small ? 48 : 96, smudge, open: smoothstep(-0.5, 3, p.y).mul(0.3).add(0.7) };
+  const { shape: disc, material: gold } = buildCoin(day.air, { face, asphalt }, coin);
+  // The top coin of the tallest stack is tossed up and turns into the sun of the next scene.
+  const shines = uniform(0);
+  const top = buildCoin(day.air, { face, asphalt }, { ...coin, sides: small ? 72 : 128, after: { light: vec3(...SUNLIT), shines } });
+  const tossed = new Mesh(top.shape, top.material);
+  tossed.castShadow = tossed.receiveShadow = true;
+  tossed.frustumCulled = false;
 
   type Coin = { home: Vector3; start: Vector3; spin: Euler; turn: number; wait: number };
   const rnd = random(41);
@@ -173,6 +180,27 @@ export const makeDunes: MakeShot = async (kit) => {
     one.setScalar(1);
     mesh.instanceMatrix.needsUpdate = true;
   };
+  /** Up from the stack, over and over, and down into the lens. */
+  const highest = new Vector3(13.4, 35.5, COINS_AT + 0.4);
+  const across = new Vector3();
+  const over = new Quaternion();
+  const toss = (t: number, z: number, camera: PerspectiveCamera) => {
+    const first = coins[STACKS[0] - 1];
+    flat.setFromAxisAngle(up, first.turn);
+    const fly = limit((t - 4.18) / 0.29, 0, 1);
+    shines.value = ease(t, 4.36, 4.455);
+    camera.getWorldDirection(v);
+    across.crossVectors(v, up).normalize();
+    q.copy(faceTowards(v.clone().negate(), 0));
+    q.premultiply(over.setFromAxisAngle(across, (1 - fly) ** 1.3 * Math.PI * 7));
+    // Near enough for the flat part of the face to cover the whole picture.
+    const wide = Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.hypot(1, camera.aspect);
+    v.multiplyScalar((RADIUS * 0.84) / wide).add(camera.position);
+    v.z += z;
+    const rise = Math.min(1, fly / 0.55);
+    tossed.position.copy(first.home).lerp(highest, 1 - (1 - rise) ** 2).lerp(v, ease(fly, 0.42, 0.97));
+    tossed.quaternion.copy(flat).slerp(q, ease(fly, 0, 0.12));
+  };
   /** `sorted` runs from 0, all coins in the air, to 1, the finished chart. */
   const settle = (sorted: number) => {
     coins.forEach((c, i) => {
@@ -181,7 +209,13 @@ export const makeDunes: MakeShot = async (kit) => {
       v.set(lerp(c.start.x, c.home.x, aside), lerp(c.start.y, c.home.y, f * f), lerp(c.start.z, c.home.z, aside));
       flat.setFromAxisAngle(up, c.turn);
       q.setFromEuler(c.spin).slerp(flat, ease(f, 0.1, 0.9));
-      mesh.setMatrixAt(i, m.compose(v, q, one));
+      // The one that will be tossed is a thing of its own.
+      if (i === STACKS[0] - 1) {
+        tossed.position.copy(v);
+        tossed.quaternion.copy(q);
+        m.makeScale(0, 0, 0);
+      } else m.compose(v, q, one);
+      mesh.setMatrixAt(i, m);
     });
     mesh.instanceMatrix.needsUpdate = true;
   };
@@ -191,7 +225,7 @@ export const makeDunes: MakeShot = async (kit) => {
   day.lamp.shadow.mapSize.setScalar(kit.level.shadow);
   day.lamp.shadow.radius = 2;
   const far = new Group();
-  far.add(land, mesh);
+  far.add(land, mesh, tossed);
   const dust = buildDust(puff, kit.level.spray, day, '#d3ae84');
   dust.mesh.layers.set(1);
   scene.add(day.sky, day.lamp, day.lamp.target, far, hero.group, dust.mesh);
@@ -214,8 +248,10 @@ export const makeDunes: MakeShot = async (kit) => {
       const next = ease(film_, 3.38, 3.94);
       if (next !== sorted) settle((sorted = next));
       arrive(film_, z, camera);
+      if (film_ > 4) toss(film_, z, camera);
       day.aimSun(8, lerp(-16, COINS_AT - z - 14, ease(film_, 3.5, 3.75)), 44);
     },
+    focus: (camera) => (shines.value > 0 || tossed.position.y > 26 ? tossed.getWorldPosition(v).distanceTo(camera.position) : undefined),
     dispose() {},
   };
   return shot;

@@ -92,7 +92,7 @@ export function buildSpray(puff: Texture, count: number, at: UniformNode<'vec4',
 export function buildDust(puff: Texture, count: number, day: Day, color: string) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const { r, g, b } = new Color(color);
-  /** The car's place across the road, its speed, and how much dust there is. */
+  /** The car's place across the road, its speed, its place along the road, and how much dust there is. */
   const now = uniform(new Vector4(0, 0, 0, 0));
   const s = seed();
   const life = fract(live.time.mul(s.w.mul(0.25).add(0.42)).add(s.x)).toVar('age');
@@ -101,7 +101,7 @@ export function buildDust(puff: Texture, count: number, day: Day, color: string)
     now.x.add(side.mul(0.84)).add(s.z.sub(0.5).mul(0.4)).add(side.mul(life).mul(s.z.mul(1.5))),
     life.mul(s.z.mul(1.1).add(0.5)).add(0.1),
     // The wake drags it along at first; then it stays where it is and the car drives away from it.
-    pow(life, 1.7).mul(now.y).mul(s.y.mul(0.4).add(0.8)).add(1.45),
+    pow(life, 1.7).mul(now.y).mul(s.y.mul(0.4).add(0.8)).add(1.45).add(now.z),
   );
   const size = pow(life, 0.8).mul(s.z.mul(1.6).add(2.6)).add(0.4);
   const turn = s.z.mul(6.3).add(life.mul(s.y.sub(0.5)));
@@ -118,9 +118,10 @@ export function buildDust(puff: Texture, count: number, day: Day, color: string)
   return {
     mesh,
     /** The amount follows the speed but lags, so dust still hangs there after the car slows down. */
-    follow(x: number, speed: number, dt: number) {
+    follow(x: number, speed: number, dt: number, z = 0) {
       const v = now.value;
       v.x = x;
+      v.z = z;
       v.y += (speed - v.y) * (1 - Math.exp(-dt * 1.6));
       v.w += (Math.min(1, speed / 22) - v.w) * (1 - Math.exp(-dt * (speed / 22 > v.w ? 4 : 1.1)));
     },

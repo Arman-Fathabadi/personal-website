@@ -28,10 +28,12 @@ export type CoinSpec = {
   open: F;
   /** What the coin is before it turns to gold: colour of its face and of its edge, and how much of the gold has come through. */
   before?: { face: (at: Node<'vec2'>) => V3; edge: V3; gold: F };
+  /** What the coin turns into when it leaves: the light of the sun, and how much of it already shines. */
+  after?: { light: V3; shines: F };
 };
 
 /** A gold coin of Budget Wizer. It lies flat; its axis is y. */
-export function buildCoin(air: Air, maps: { face: Texture; asphalt: Texture }, { radius: r, thick, sides, smudge, open, before }: CoinSpec) {
+export function buildCoin(air: Air, maps: { face: Texture; asphalt: Texture }, { radius: r, thick, sides, smudge, open, before, after }: CoinSpec) {
   const h = thick / 2;
   // Everything about the edge is measured for a coin of radius 3.7.
   const s = r / 3.7;
@@ -65,10 +67,11 @@ export function buildCoin(air: Air, maps: { face: Texture; asphalt: Texture }, {
   const around = normalize(cross(vec3(0, 1, 0), round).add(1e-5));
   const scratch = texture(maps.asphalt, vec2(local.x.add(local.y.mul(3)), local.z).div(1.7 * s)).rgb;
   const through = before?.gold ?? float(1);
+  const metal = after ? after.shines.oneMinus() : float(1);
   const bent = normalize(
     round.add(
       tx.mul(scale).mul(slope.x.add(scratch.r.sub(0.5).mul(0.05))).add(ty.mul(scale).mul(slope.y.add(scratch.g.sub(0.5).mul(0.05))))
-        .add(around.mul(reed.mul(2.2).mul(edge).mul(fine))).mul(through),
+        .add(around.mul(reed.mul(2.2).mul(edge).mul(fine))).mul(through).mul(metal),
     ),
   );
   const groove = edge.mul(mix(0.6, smoothstep(0.05, 0.4, abs(reed)).oneMinus().mul(0.75), fine));
@@ -91,7 +94,8 @@ export function buildCoin(air: Air, maps: { face: Texture; asphalt: Texture }, {
     rough: before ? mix(float(0.3), goldRough, through) : goldRough,
     metal: through,
     normal: bent,
-    open: before ? mix(open, seen, through) : seen,
+    open: (before ? mix(open, seen, through) : seen).mul(metal),
+    extra: after?.light.mul(after.shines),
   });
   return { shape, material };
 }

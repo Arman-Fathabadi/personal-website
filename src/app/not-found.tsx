@@ -13,7 +13,7 @@ export default function NotFound() {
     <>
       <Header light />
       <main id="main" className={page.lost}>
-        <Still stop={5} eager />
+        <Still stop={7} eager />
         <h1 className={page.heading}>This road ends here</h1>
         <p className={page.large}>There is no page at this address.</p>
         <Link href="/" className={film.button}>

@@ -110,6 +110,19 @@ export function createSound() {
     n.start(now, Math.random() * 3, length);
     n.onended = () => g.disconnect();
   };
+  /* A coin off the thumb: a few high notes that don't belong together, dying away at their own pace */
+  const ring = () => {
+    const now = ctx.currentTime;
+    for (const [hz, loud, length] of [[2210, 0.12, 1.5], [3530, 0.08, 1.1], [5870, 0.05, 0.6]]) {
+      const g = gain(master);
+      g.gain.setValueAtTime(loud, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + length);
+      const o = tone(g, 'sine', hz);
+      o.stop(now + length);
+      o.onended = () => g.disconnect();
+    }
+  };
+  let tossed = false;
   let pressed = 0;
   let landed = 0;
 
@@ -145,7 +158,8 @@ export function createSound() {
       revs += (target - revs) * 0.12;
       for (const { osc, ratio } of pistons) to(osc.frequency, revs * ratio * 1.6, 0.04);
       to(muffler.frequency, Math.max(160, 190 + turn * 900 + pace * 700 + foot * 380));
-      to(engine.gain, 0.055 + 0.1 * Math.min(1, speed / 26) * (1 + foot * 0.25));
+      const car = Math.max(1 - soft(t, 1.5, 1.62), during(t, 3.34, 3.5, 4.08, 4.24), soft(t, 6.42, 6.6));
+      to(engine.gain, car * (0.055 + 0.1 * Math.min(1, speed / 26) * (1 + foot * 0.25)));
       const chase = during(t, 0.5, 0.75, 1.3, 1.56);
       to(tyres.gain, 0.4 * pace);
       to(slide.gain, slip * (chase > 0.4 ? 0.12 : 0.4));
@@ -159,6 +173,9 @@ export function createSound() {
       const tasks = landedAt(t);
       if (tasks > landed && t < 3.1) knock(240 + Math.random() * 160, 0.8, 0.11);
       landed = tasks;
+      const up = t > 4.19;
+      if (up && !tossed && t < 4.45) ring();
+      tossed = up;
     },
     stop() {
       void ctx.close();

@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { projects } from '@/data/projects';
 import { site } from '@/data/site';
@@ -112,28 +111,29 @@ export default function Home() {
           </section>
         ))}
 
-        <div data-cover className={page.cover}>
-          <section id="about" data-tone className={`${page.section} ${page.amber} ${page.about}`}>
-            <div className={page.intro}>
-              <h2 className={page.heading}>About me</h2>
+        <section id="about" data-stop="5" className={`${film.stop} ${film.about}`} aria-labelledby="about-title">
+          <div className={film.pin}>
+            <Still stop={5} />
+            <span role="img" aria-label="Arman Fathabadi in a quilted jacket, in front of a low sun" className="sr-only" />
+            <div className={film.words}>
+              <h2 id="about-title" className={film.title}>
+                About me
+              </h2>
               <p className={page.large}>
-                I’m Arman. I started programming in high school, and now I study computer science at Toronto
-                Metropolitan University.
+                I’m Arman. I started programming in high school, and now I study computer science at Toronto Metropolitan
+                University.
               </p>
-              <p>
-                I like building things people can use right away: a game you can feel, a calculator you can trust, a
-                budget that a whole family shares. I care about making them accessible to everyone and solid
-                underneath.
-              </p>
-              <p>
-                At university I build games with the Metropolitan Game Studio and solve problems with the TMU
-                Algorithms and Coding Club.
+              <p className={film.body}>
+                I like building things people can use right away: a game you can feel, a calculator you can trust, a budget
+                that a whole family shares. I care about making them accessible to everyone and solid underneath.
               </p>
             </div>
-            <Image src="/images/arman.webp" alt="Arman Fathabadi" width={900} height={900} className={page.portrait} />
-          </section>
+          </div>
+        </section>
 
-          <section data-tone className={`${page.section} ${page.ember}`} aria-labelledby="experience">
+        {/* The sun goes down while this scrolls by, and comes up again on the empty stretch after it. */}
+        <section data-stop="6" data-until="6.35" className={film.evening} aria-labelledby="experience">
+          <div data-text className={`${page.section} ${film.night}`}>
             <h2 id="experience" className={page.heading}>
               Experience
             </h2>
@@ -160,11 +160,11 @@ export default function Home() {
                 </div>
               ))}
             </dl>
-          </section>
-        </div>
+          </div>
+        </section>
 
-        <section id="contact" data-stop="5" className={film.contact} aria-labelledby="contact-title">
-          <Still stop={5} />
+        <section id="contact" data-stop="7" className={film.contact} aria-labelledby="contact-title">
+          <Still stop={7} />
           <div data-tone className={page.letter}>
             <h2 id="contact-title" className={page.heading}>
               Write to me
