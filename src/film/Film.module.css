@@ -107,15 +107,22 @@
 /* The calculator's keys have letters of their own and the sand is bright, so behind the sound and pause buttons the picture goes out of focus. Words stay above this. */
 .hush {
   position: fixed;
-  right: calc(var(--gutter) - 4.25rem);
-  bottom: -1.75rem;
-  width: 28rem;
-  height: 8rem;
+  right: calc(var(--gutter) - 9.25rem);
+  bottom: -4.75rem;
+  width: 38rem;
+  height: 14rem;
   pointer-events: none;
   opacity: 0;
   background: rgb(var(--veil) / 0.6);
   backdrop-filter: blur(9px);
-  mask-image: radial-gradient(closest-side, #000 58%, transparent);
+  mask-image: radial-gradient(
+    closest-side,
+    #000 43%,
+    rgb(0 0 0 / 0.7) 57%,
+    rgb(0 0 0 / 0.3) 73%,
+    rgb(0 0 0 / 0.08) 88%,
+    transparent
+  );
   transition: opacity 200ms;
 }
 
@@ -170,7 +177,6 @@
 /* The buttons are on the sleeve of the jacket here. */
 .film[data-scene='5']:not([data-bright]) .hush {
   background: rgb(26 14 14 / 0.6);
-  mask-image: radial-gradient(closest-side, #000 40%, transparent);
 }
 
 .name:hover,
@@ -823,7 +829,10 @@
 
 @media (max-width: 54rem) {
   .hush {
+    right: calc(var(--gutter) - 4.25rem);
+    bottom: -1.75rem;
     width: 11.5rem;
+    height: 8rem;
   }
 
   .controlLabel {
