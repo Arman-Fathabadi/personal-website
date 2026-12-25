@@ -868,8 +868,12 @@
     color: var(--dusk);
   }
 
-  .film[data-bright][data-header='dark'] .control {
+  .film[data-bright][data-header='dark']:not([data-gold]) .control {
     color: var(--ink);
+  }
+
+  .film[data-bright='gold'][data-header='light'] .control {
+    color: var(--salt);
   }
 
   .hush {
@@ -951,6 +955,11 @@
 @media (prefers-reduced-motion: reduce) {
   .canvas {
     transition: none;
+  }
+
+  /* No sunrise to wait for: the picture simply changes. */
+  .evening {
+    padding-bottom: 60vh;
   }
 }
 
