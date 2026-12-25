@@ -40,7 +40,7 @@ for (const [width, height] of [[390, 745], [1440, 900]]) {
         const box = e.getBoundingClientRect();
         let shown = 1;
         for (let x: Element | null = e; x; x = x.parentElement) shown *= Number(getComputedStyle(x).opacity);
-        return { name: (e.textContent || e.id).trim().slice(0, 30), seen: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
+        return { name: (e.textContent || e.id).trim().slice(0, 30), top: box.top, bottom: box.bottom, shown, seen: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
       });
     let stops = 0;
     for (; stops < 80; stops++) {
@@ -48,7 +48,7 @@ for (const [width, height] of [[390, 745], [1440, 900]]) {
       const at = await focused();
       if (!at) break;
       // The page scrolls to the scene of a link that has faded out, and the words come with it.
-      await expect.poll(async () => (await focused())?.seen, { message: `${at.name} is on screen` }).toBe(true);
+      await expect.poll(focused, { message: `${at.name} is on screen` }).toMatchObject({ seen: true });
     }
     expect(stops).toBeGreaterThan(20);
   });

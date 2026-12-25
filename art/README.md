@@ -30,6 +30,12 @@ Shrink a finished model before copying it to `public/film`:
 
 The parked cars use `--simplify-ratio 0.06 --simplify-error 0.008`, and the police car `--simplify-ratio 0.4 --simplify-error 0.0008`, both without the last three options.
 
+## Lighter twins for phones
+
+Phones load the files that end in `-small`. `light.py` shrinks the pictures: `python -I light.py ../public/film`. The silver car goes through `light.mjs`, which explains itself. The others are shrunk once more from the finished models with the same command as above: `police` with `--simplify-ratio 0.25 --simplify-error 0.004` and `sedan` with `--simplify-ratio 0.6 --simplify-error 0.012`, both without the last three options. `TWINS` in `src/film/engine.ts` lists which files have one.
+
+## New versions
+
 Browsers keep the finished files for good. `next.config.mjs` works out a new address for them whenever one changes, so there is nothing to count up.
 
 ## Still pictures

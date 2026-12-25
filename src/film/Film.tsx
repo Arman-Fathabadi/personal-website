@@ -19,6 +19,10 @@ const GOLD = 4;
 /** The last scene. */
 const END = 7;
 
+/** After this many milliseconds without scrolling, pointing or typing, the film draws half as often. */
+const QUIET = 20_000;
+const SIGNS = ['scroll', 'pointermove', 'pointerdown', 'keydown'] as const;
+
 /** How often the film starts again after the browser took its graphics away. After that the still pictures stay. */
 const RESTARTS = 2;
 
@@ -212,11 +216,21 @@ export default function Film({ children }: { children: React.ReactNode }) {
       again();
     };
 
+    let rest = 0;
+    const wake = () => {
+      window.clearTimeout(rest);
+      film?.calm(false);
+      rest = window.setTimeout(() => film?.calm(true), QUIET);
+    };
+
     const start = async () => {
+      const query = new URLSearchParams(window.location.search);
+      // Visitors who ask their browser to save data get the still pictures.
+      const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+      if (connection?.saveData && !query.has('quality')) return setFlat(true);
       try {
         const { createFilm } = await import('./engine');
         if (gone) return;
-        const query = new URLSearchParams(window.location.search);
         const made = await createFilm(canvas.current!, {
           still: reduce.matches,
           at: position(),
@@ -245,6 +259,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
       setReady(true);
       setMoves(!reduce.matches);
       onScroll();
+      wake();
       room.observe(canvas.current!);
       for (const s of stops) for (const e of s.querySelectorAll('[data-words]')) room.observe(e);
     };
@@ -272,7 +287,10 @@ export default function Film({ children }: { children: React.ReactNode }) {
     const onFocus = (e: FocusEvent) => {
       const stop = (e.target as HTMLElement).closest<HTMLElement>('[data-stop]');
       if (!stop || !film || stops.length === 1) return;
-      if (near(film.t, span(stop)) < 0.9) window.scrollTo(0, stop.offsetTop);
+      if (near(film.t, span(stop)) >= 0.9) return;
+      window.scrollTo(0, stop.offsetTop);
+      // The contact form is taller than a phone's screen.
+      (e.target as HTMLElement).scrollIntoView({ block: 'nearest' });
     };
 
     // Let the page paint its text and still picture before loading the 3D.
@@ -287,6 +305,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);
     document.addEventListener('visibilitychange', onScroll);
+    for (const sign of SIGNS) window.addEventListener(sign, wake, { passive: true });
     host.addEventListener('focusin', onFocus);
     return () => {
       gone = true;
@@ -298,6 +317,8 @@ export default function Film({ children }: { children: React.ReactNode }) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
       document.removeEventListener('visibilitychange', onScroll);
+      for (const sign of SIGNS) window.removeEventListener(sign, wake);
+      window.clearTimeout(rest);
       host.removeEventListener('focusin', onFocus);
       document.body.style.backgroundColor = '';
       room.disconnect();

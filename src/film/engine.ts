@@ -19,6 +19,8 @@ export type { Quality } from './shot';
 const FILES = '/film/';
 /** Browsers keep these files for a while: count up whenever one of them changes. */
 const EDITION = `?v=${process.env.FILM_EDITION}`;
+/** Files with a lighter twin for phones, called the same with `-small` behind it. */
+const TWINS = new Set(['asphalt', 'asphalt-tone', 'beads', 'coin', 'paint', 'rooms', 'salt', 'sand', 'street', 'week', 'coupe', 'police', 'sedan']);
 /** Metres per second the street streams past while the chase is on screen. */
 const CRUISE = 34;
 const { clamp, damp, degToRad, lerp } = MathUtils;
@@ -54,6 +56,8 @@ export type Film = {
   play(on: boolean): void;
   /** Stops everything that moves by itself; scrolling and steering still work. */
   hush(on: boolean): void;
+  /** Draws half as often, to save power while nobody is doing anything. */
+  calm(on: boolean): void;
   draw(): void;
   /** Moves the clock on by hand and draws once; for still pictures and tests. */
   step(seconds: number): void;
@@ -132,6 +136,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     if (!shelf.has(key)) shelf.set(key, load());
     return shelf.get(key) as Promise<T>;
   };
+  const lean = (name: string) => (level.small && TWINS.has(name) ? `${name}-small` : name);
   const kit: Kit = {
     renderer,
     camera,
@@ -139,7 +144,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     portrait,
     picture: (name, colors = NoColorSpace) =>
       once(name, async () => {
-        const t = await file(name);
+        const t = await file(lean(name));
         t.wrapS = t.wrapT = RepeatWrapping;
         t.colorSpace = colors;
         t.anisotropy = 8;
@@ -147,9 +152,9 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
         t.magFilter = LinearFilter;
         return t;
       }),
-    skins: (name, rows) => once(name, () => loadSkins(`${FILES}${name}.webp${EDITION}`, level.relief, rows)),
+    skins: (name, rows) => once(name, () => loadSkins(`${FILES}${lean(name)}.webp${EDITION}`, level.relief, rows)),
     sky: (name) => once(`sky-${name}`, () => loadSky(file, name, level.small)),
-    model: (name) => once(name, () => loadModel(`${FILES}${name}.glb${EDITION}`)),
+    model: (name) => once(name, () => loadModel(`${FILES}${lean(name)}.glb${EDITION}`)),
     rest: () => pause(),
   };
 
@@ -432,6 +437,8 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   let raf = 0;
   let latest = 0;
   let hushed = false;
+  let calmed = false;
+  let skipped = false;
   let before = 0;
   let warm = false;
   let tuning = true;
@@ -451,11 +458,13 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   };
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    skipped = calmed && !skipped;
+    if (skipped) return;
     const raw = latest ? (now - latest) / 1000 : 0;
     latest = now;
     advance(Math.min(raw || 1 / 60, 0.05));
     // Long gaps are the page loading or a hidden tab, not a slow picture.
-    if (!raw || raw > 0.25) return;
+    if (!raw || raw > 0.25 || calmed) return;
     recent.push(raw);
     if (recent.length < 90) return;
     const pace = recent.sort((x, y) => x - y)[45];
@@ -539,6 +548,10 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     },
     hush(on) {
       hushed = on;
+    },
+    calm(on) {
+      calmed = on;
+      recent.length = 0;
     },
     step: advance,
     draw: () => draw(),

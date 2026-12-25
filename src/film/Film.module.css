@@ -323,14 +323,15 @@
   object-position: 100% 100%;
 }
 
+/* Not displayed at all, so that browsers don't load the pictures nobody is going to see. */
 .ready .still {
-  visibility: hidden;
+  display: none;
   opacity: 0;
-  transition: opacity 300ms, visibility 300ms;
+  transition: opacity 300ms, display 300ms allow-discrete;
 }
 
 .ready [data-late] .still {
-  visibility: visible;
+  display: block;
   opacity: 1;
 }
 
