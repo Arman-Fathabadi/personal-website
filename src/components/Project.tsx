@@ -8,6 +8,7 @@ import GraphBox from './GraphBox';
 import Header from './Header';
 import page from './Page.module.css';
 import PlanButton from './PlanButton';
+import Shots from './Shots';
 import Still from './Still';
 
 /** The scenes with the silver car, which has to be credited wherever it shows. */
@@ -62,6 +63,7 @@ export default function Project({ project }: { project: ProjectData }) {
         <div data-cover className={page.cover}>
           <div data-tone className={`${page.section} ${look.page} ${page.story}`}>
             <p className={page.opener}>{project.why}</p>
+            {project.shots && <Shots shots={project.shots} />}
             <section>
               <h2 className={page.subheading}>What I built</h2>
               <ul>

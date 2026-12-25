@@ -10,6 +10,7 @@ test('every link and file on every page exists', async ({ page, request }) => {
     const found = await page.evaluate(() => [
       ...[...document.links].map((a) => a.href),
       ...[...document.querySelectorAll<HTMLImageElement>('img')].map((i) => i.src),
+      ...[...document.querySelectorAll('video')].flatMap((v) => [v.src, v.poster]),
       ...[...document.querySelectorAll('source')].map((s) => new URL(s.srcset, location.href).href),
       ...[...document.querySelectorAll<HTMLLinkElement>('link[href]')].map((l) => l.href),
     ]);

@@ -1,3 +1,13 @@
+/** A picture of the real app, or a recording with its first picture. */
+export type Shot = {
+  src: string;
+  video?: string;
+  width: number;
+  height: number;
+  alt: string;
+  caption: string;
+};
+
 /** The four projects in the order the road passes them. */
 export type Project = {
   slug: string;
@@ -17,6 +27,7 @@ export type Project = {
   /** Left out while the repository has nothing in it. */
   source?: string;
   demo?: string;
+  shots?: Shot[];
   built: string[];
   why: string;
   hard: string;
@@ -65,6 +76,23 @@ export const projects: Project[] = [
       'A Java graphing calculator with its own expression parser, a keypad that works in decimal and 80 passing parser tests. Try it live or read how it was built.',
     source: 'https://github.com/Arman-Fathabadi/Scientific-Calculator',
     demo: 'https://scientific-calculator-one-ebon.vercel.app',
+    shots: [
+      {
+        src: '/shots/calculator.webp',
+        video: '/shots/calculator.mp4',
+        width: 1180,
+        height: 1000,
+        alt: 'Recording of the graph window: x * sin(x) is typed and plotted, then zoomed out and dragged. A second function, 2sin(x) + sin(5x) / 2, replaces it.',
+        caption: 'The graph window. The grid finds new steps as you zoom.',
+      },
+      {
+        src: '/shots/calculator-window.webp',
+        width: 900,
+        height: 1289,
+        alt: 'The main window with number keys, functions, matrices, complex numbers and unit conversion. The display shows 0.1+0.2=0.3.',
+        caption: 'The main window, with 0.1 + 0.2 exactly 0.3.',
+      },
+    ],
     built: [
       'Keypad sums on BigDecimal with 15 digits, so 0.1 + 0.2 is exactly 0.3. Logarithms, powers and graphs use ordinary doubles, which are fast enough to redraw while you zoom.',
       'A parser for nested expressions, built on the shunting-yard algorithm.',
@@ -90,6 +118,23 @@ export const projects: Project[] = [
     about:
       'A study planner that learns the pattern of one good week and plans the next three, built with Next.js and FastAPI. How it was built and the source code.',
     source: 'https://github.com/Arman-Fathabadi/Preptime-updated',
+    shots: [
+      {
+        src: '/shots/preptime.webp',
+        video: '/shots/preptime.mp4',
+        width: 1440,
+        height: 900,
+        alt: 'Recording of PrepTime: a sample week fills the calendar, “Plan three weeks” is pressed, and the month view shows all of December planned.',
+        caption: 'One sample week goes in, three planned weeks come out.',
+      },
+      {
+        src: '/shots/preptime-phone.webp',
+        width: 660,
+        height: 1320,
+        alt: 'PrepTime on a phone: Monday with workout, breakfast, deep work, lunch and meetings one below the other.',
+        caption: 'On a phone, one day at a time.',
+      },
+    ],
     built: [
       'A planner that takes one week as its pattern and fills the next three with the same rhythm.',
       'A calendar that stays quick with more than 50 tasks on it.',
