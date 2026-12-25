@@ -747,3 +747,11 @@
       radial-gradient(ellipse 50% 95% at 0% 24%, rgb(var(--shade) / 0.9) 45%, rgb(var(--shade) / 0));
   }
 }
+
+@media (max-height: 30rem) and (min-aspect-ratio: 9/10) {
+  .real .coins .words::before {
+    background:
+      linear-gradient(rgb(var(--shade) / 0.8), rgb(var(--shade) / 0) 6rem),
+      linear-gradient(90deg, rgb(var(--shade) / 0.92) 28%, rgb(var(--shade) / 0) 56%);
+  }
+}
