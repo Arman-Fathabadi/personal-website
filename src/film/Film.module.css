@@ -1230,7 +1230,7 @@
   }
 
   .film .stop {
-    margin-block: 1.5rem;
+    margin-block: 1.125rem;
     break-inside: avoid;
   }
 
@@ -1243,7 +1243,7 @@
   .title,
   .lede {
     max-width: none;
-    font-size: 1.75rem;
+    font-size: 1.5rem;
   }
 
   .film .evening,

@@ -98,7 +98,7 @@ export const projects: Project[] = [
     ],
     why: 'Students lose time deciding what to work on next. PrepTime makes that plan for them and keeps it in one place with their tasks and timer.',
     hard: 'The schedule arrives from a separate Python service while the calendar keeps changing. The two had to stay in step without redrawing the whole page each time.',
-    learned: 'How to lead the architecture of a project, use the Next.js App Router well, and run a Python service in a serverless setup.',
+    learned: 'How to lead the architecture of a project, build one calendar in Next.js that works by day, week, month and year, and run a Python service next to it.',
     tech: ['Next.js', 'TypeScript', 'Python', 'FastAPI'],
   },
   {
