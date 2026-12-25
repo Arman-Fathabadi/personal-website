@@ -389,7 +389,9 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     ahead = load(next).then(
       () => {
         ahead = undefined;
-        if (still || !raf) draw();
+        if (raf) return;
+        draw();
+        options.onFrame?.(t, clampTo(shown));
       },
       (error) => {
         ahead = undefined;

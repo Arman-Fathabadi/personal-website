@@ -84,8 +84,11 @@ export default function Film({ children }: { children: React.ReactNode }) {
     let seen = 0;
     const words = (t: number) => {
       let still = 0;
+      // After a jump, the picture of the stop stands in until its scene has loaded.
+      const late = Math.abs(t - seen) > 0.3;
       for (const s of stops) {
         still = Math.max(still, near(t, value(s)));
+        s.toggleAttribute('data-late', late && near(t, value(s)) > 0);
         // Words leave with the camera, or before they would scroll up into the header.
         const leaving = s.firstElementChild!.getBoundingClientRect().top < 0;
         const top = s.querySelector('h1, h2')!.getBoundingClientRect().top;
@@ -100,9 +103,10 @@ export default function Film({ children }: { children: React.ReactNode }) {
       };
       const tone = tones.find(({ element }) => over(80, 52)(element) || over(window.innerWidth - 80, 52)(element));
       header.style.backgroundColor = tone?.color ?? '';
-      const within = (stretches: number[][]) => stretches.some(([from, to]) => seen >= from && seen < to);
+      const at = late && still > 0 ? t : seen;
+      const within = (stretches: number[][]) => stretches.some(([from, to]) => at >= from && at < to);
       host.dataset.header = (tone?.dark ?? !within(BRIGHT_TOP)) ? 'light' : 'dark';
-      if (within(BRIGHT_BOTTOM)) host.dataset.bright = seen < WARM ? 'blue' : 'warm';
+      if (within(BRIGHT_BOTTOM)) host.dataset.bright = at < WARM ? 'blue' : 'warm';
       else delete host.dataset.bright;
       host.style.setProperty('--between', (tone ? 0 : 1 - still).toFixed(3));
       host.dataset.scene = String(scene);

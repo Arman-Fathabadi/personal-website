@@ -243,6 +243,13 @@
 
 .ready .still {
   visibility: hidden;
+  opacity: 0;
+  transition: opacity 300ms, visibility 300ms;
+}
+
+.ready .stop[data-late] .still {
+  visibility: visible;
+  opacity: 1;
 }
 
 /* The picture holds still until 3D takes over, then text fades with the camera's moves. */
@@ -782,12 +789,19 @@
   }
 }
 
-@media (max-width: 23rem) {
+/* Four examples and three links still fit in one row each. */
+@media (max-width: 24.25rem) {
   .examples button {
     padding-inline: 0.55rem;
     font-size: 1rem;
   }
 
+  .actions .link {
+    padding-inline: 0.4rem;
+  }
+}
+
+@media (max-width: 23rem) {
   .top {
     gap: 0.5rem;
     font-size: 0.9375rem;
