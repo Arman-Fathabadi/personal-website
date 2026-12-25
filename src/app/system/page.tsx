@@ -26,7 +26,7 @@ const colors = [
   { name: 'Stop', token: '--stop', on: '#fff', use: 'Error messages, nothing else' },
 ];
 
-const scenes = ['Opening, sunset', 'FatalChase, midnight', 'Scientific Calculator, daylight', 'PrepTime, evening', 'Budget Wizer, noon', 'Contact, last sunset'];
+const scenes = ['Opening, sunset', 'FatalChase, midnight', 'Scientific Calculator, daylight', 'PrepTime, afternoon', 'Budget Wizer, noon', 'Contact, last sunset'];
 
 const rules = [
   'The camera is the only big effect. Text never slides, bounces or fades in by itself.',
@@ -62,7 +62,7 @@ export default function SystemPage() {
           {scenes.map((name, i) => (
             <li key={name}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/film/still-${i}-wide.webp?v=1`} alt="" width={1600} height={1000} loading="lazy" />
+              <img src={`/film/still-${i}-wide.webp?v=2`} alt="" width={1600} height={1000} loading="lazy" />
               {name}
             </li>
           ))}
