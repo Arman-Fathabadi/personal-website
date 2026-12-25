@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Path, Shape, ShapeUtils, Vector2 } from 'three';
+import { ExtrudeGeometry, Group, Mesh, Path, Shape, ShapeUtils, Vector2, type Material } from 'three';
 import { CAP_HEIGHT, glyphs } from './glyphs';
 
 /** Reads the M, L, H, V, Q and Z commands that the glyph outlines use. */
@@ -49,9 +49,8 @@ function contains(poly: Vector2[], p: Vector2) {
  * The name as standing letters. `rows` stacks from the ground up, each row scaled to the
  * same width. The gate letter of the first row is centred on x = 0 so the road runs through it.
  */
-export function buildLetters(rows: string[], gate: number, height: number, depth: number, color: string) {
+export function buildLetters(rows: string[], gate: number, height: number, depth: number, face: Material) {
   const group = new Group();
-  const face = new MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.05 });
   const base = [...rows[0]];
   const s0 = height / CAP_HEIGHT;
   const width = base.reduce((w, ch) => w + glyphs[ch].w, 0) * s0;
@@ -81,11 +80,11 @@ export function buildLetters(rows: string[], gate: number, height: number, depth
     }
     y += (CAP_HEIGHT + 70) * s;
   });
-  return { group, material: face, left, width, height: y };
+  return { group, left, width, height: y };
 }
 
 /** One standing letter for signs, centred on x = 0 with its foot at y = 0. */
-export function buildLetter(letter: string, height: number, depth: number, material: MeshStandardMaterial) {
+export function buildLetter(letter: string, height: number, depth: number, material: Material) {
   const s = height / CAP_HEIGHT;
   const geometry = new ExtrudeGeometry(glyphShapes(glyphs[letter].d), { depth: depth / s, bevelEnabled: false, curveSegments: 8 });
   geometry.translate(-glyphs[letter].w / 2, 0, -depth / s / 2);

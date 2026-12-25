@@ -9,6 +9,8 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import type { Air } from './day';
+import type { Drive } from './shot';
 import { beamLight, fresnel, gleam, haze, streetLight } from './light';
 
 type Num = UniformNode<'float', number>;
@@ -112,21 +114,32 @@ const beaded = (beads: Texture, strength: number) =>
     return normalize(n.add(push.mul(strength)));
   })();
 const toWorld = (n: Node<'vec3'>) => normalize(modelWorldMatrix.mul(vec4(n, 0)).xyz);
-const hazed = () => vec4(haze(output.rgb, positionWorld), output.a);
 
-export type CarParts = { group: Group; radius: number; wheels: Group[]; spokes: Mesh[]; blurs: Mesh[]; steer: Group[]; lamps: Num; brake: Num; red: Num; blue: Num };
+export type CarParts = {
+  /** Stands on the road; `body` rocks on its springs inside it while the wheels stay down. */
+  group: Group; body: Group; radius: number; wheels: Group[]; spokes: Mesh[]; blurs: Mesh[]; steer: Group[]; lamps: Num; brake: Num; red: Num; blue: Num;
+};
 
-export function buildCar(model: Model, beads: Texture, spec: { paint: string; panel?: string; metal: number; base: number; track: [number, number]; wheel: number }): CarParts {
+export type CarSpec = { paint: string; panel?: string; metal: number; base: number; track: [number, number]; wheel: number };
+/** The silver car every scene shares. */
+export const HERO: CarSpec = { paint: '#c3cbd8', metal: 0.94, base: 1.33, track: [0.928, 0.933], wheel: 0.363 };
+
+/** `beads` puts rain on paint and glass; without them the car is dry. */
+export function buildCar(model: Model, spec: CarSpec, air: Air, beads?: Texture): CarParts {
+  const { gleam, fill } = air;
+  const hazed = () => vec4(air.haze(output.rgb, positionWorld), output.a);
   const group = new Group();
+  const body = new Group();
+  group.add(body);
   const lamps = uniform(1);
   const brake = uniform(1);
   const red = uniform(1);
   const blue = uniform(1);
   const finish = attribute<'vec3'>('aFinish', 'vec3');
   const surface = attribute<'vec2'>('aSurface', 'vec2');
-  const air = varying(attribute<'float'>('aOpen', 'float'));
-  const wetLocal = beaded(beads, 0.4);
-  const glassLocal = beaded(beads, 0.2);
+  const inside = varying(attribute<'float'>('aOpen', 'float'));
+  const wetLocal = beads ? beaded(beads, 0.4) : normalLocal;
+  const glassLocal = beads ? beaded(beads, 0.2) : normalLocal;
   // Where the surface turns sharply inside one pixel, blur what it reflects, or seams and edges glitter.
   const sharp = clamp(length(fwidth(normalLocal)).mul(0.45), 0, 0.5);
 
@@ -141,10 +154,10 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     paint.colorNode = base;
     paint.clearcoatNormalNode = transformNormalToView(wetLocal);
     // Little light gets in between the sills and the road.
-    const open = smoothstep(0.12, 0.75, positionWorld.y).mul(0.6).add(0.4).mul(air);
+    const open = smoothstep(0.12, 0.75, positionWorld.y).mul(0.6).add(0.4).mul(inside);
     // Two layers, like real paint: metal flakes that blur the street, under lacquer that mirrors it.
-    const flakes = gleam(positionWorld, n, float(0.34).add(sharp.mul(0.4))).mul(spec.metal).add(streetLight(positionWorld, n).mul(1 - spec.metal));
-    paint.emissiveNode = base.mul(flakes).mul(open).add(gleam(positionWorld, wet, sharp.add(0.045)).mul(fresnel(wet, 0.05)).mul(sharp.mul(-1.7).add(1)).mul(air.mul(0.8).add(0.2)));
+    const flakes = gleam(positionWorld, n, float(0.34).add(sharp.mul(0.4))).mul(spec.metal).add(fill(positionWorld, n).mul(1 - spec.metal));
+    paint.emissiveNode = base.mul(flakes).mul(open).add(gleam(positionWorld, wet, sharp.add(0.045)).mul(fresnel(wet, 0.05)).mul(sharp.mul(-1.7).add(1)).mul(inside.mul(0.8).add(0.2)));
     paint.outputNode = hazed();
   }
 
@@ -156,8 +169,8 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     solid.roughnessNode = rough;
     solid.metalnessNode = varying(surface).y;
     const metal = varying(surface).y;
-    const open = smoothstep(0.05, 0.6, positionWorld.y).mul(0.7).add(0.3).mul(air);
-    solid.emissiveNode = varying(finish).mul(streetLight(positionWorld, n)).mul(metal.oneMinus())
+    const open = smoothstep(0.05, 0.6, positionWorld.y).mul(0.7).add(0.3).mul(inside);
+    solid.emissiveNode = varying(finish).mul(fill(positionWorld, n)).mul(metal.oneMinus())
       .add(gleam(positionWorld, n, rough).mul(mix(vec3(fresnel(n, 0.04)), varying(finish), metal))).mul(open);
     solid.outputNode = hazed();
   }
@@ -173,7 +186,7 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
   };
   const light = (color: Node<'vec3'>, power: Num) => {
     const m = new MeshBasicNodeMaterial();
-    m.colorNode = vec4(haze(color.mul(power), positionWorld), 1);
+    m.colorNode = vec4(air.haze(color.mul(power), positionWorld), 1);
     return m;
   };
   const materials: Record<string, Mesh['material']> = {
@@ -188,7 +201,7 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     mesh.castShadow = look === 'paint' || look === 'solid';
     mesh.receiveShadow = mesh.castShadow;
     mesh.renderOrder = look === 'glass' ? 2 : look.endsWith('lens') ? 1 : 0;
-    group.add(mesh);
+    body.add(mesh);
   }
   // At speed the spokes melt into a see-through disc: denser towards the hub, with the brake glowing through.
   const blurred = new MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
@@ -219,6 +232,7 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     spin.add(tyre);
     const star = new Mesh(model.spokes, solid);
     spin.add(star);
+    star.castShadow = true;
     spokes.push(star);
     const blur = new Mesh(face, blurred);
     blur.renderOrder = 1;
@@ -232,7 +246,21 @@ export function buildCar(model: Model, beads: Texture, spec: { paint: string; pa
     if (end < 0) steer.push(hub);
     spin.userData.side = side;
   }
-  return { group, radius: spec.wheel, wheels, spokes, blurs, steer, lamps, brake, red, blue };
+  return { group, body, radius: spec.wheel, wheels, spokes, blurs, steer, lamps, brake, red, blue };
+}
+
+/** Puts a car on the road: the body on its springs, the wheels turning and steering below it. */
+export function poseCar(car: CarParts, drive: Drive, x: number, z: number, travelled: number, speed: number, turn = 0) {
+  car.group.position.set(x, 0, z);
+  car.group.rotation.y = drive.yaw + turn;
+  // Leans around a point near the road, as a car does, not around its middle.
+  car.body.position.set(Math.sin(drive.roll) * -0.32, drive.heave, 0);
+  car.body.rotation.set(drive.pitch, 0, drive.roll);
+  const fast = speed > 9;
+  for (const m of car.spokes) m.visible = !fast;
+  for (const m of car.blurs) m.visible = fast;
+  for (const w of car.wheels) w.rotation.x = (-travelled / car.radius) * w.userData.side;
+  car.steer.forEach((w, i) => (w.rotation.y = (i === 0 ? Math.PI : 0) + drive.steer));
 }
 
 /** A parked car as one shape and one light material: there are many, and nobody gets close. */

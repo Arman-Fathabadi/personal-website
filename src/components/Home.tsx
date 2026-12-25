@@ -4,6 +4,7 @@ import { projects } from '@/data/projects';
 import { site } from '@/data/site';
 import Film from '@/film/Film';
 import film from '@/film/Film.module.css';
+import CarCredit from './CarCredit';
 import ContactForm from './ContactForm';
 import GraphBox from './GraphBox';
 import Header from './Header';
@@ -41,14 +42,15 @@ const skills = [
   ['Data and design', 'SQL, Firebase, REST APIs, MVC, client-server'],
 ];
 
-export default function Home() {
+/** `real` shows the realistic film; `children` go on top of everything. */
+export default function Home({ real, children }: { real?: boolean; children?: React.ReactNode }) {
   return (
-    <Film>
+    <Film real={real}>
       <Header home="" />
       <main id="main">
         <section data-stop="0" className={`${film.stop} ${film.opening}`}>
           <div className={film.pin}>
-            <Still stop={0} eager />
+            <Still stop={0} eager real={real} />
             <div className={film.words}>
               <h1 className={film.lede}>
                 <span className="sr-only">Arman Fathabadi. </span>I build games, apps and tools
@@ -78,7 +80,7 @@ export default function Home() {
             aria-labelledby={`${p.slug}-title`}
           >
             <div className={film.pin}>
-              <Still stop={p.stop} />
+              <Still stop={p.stop} real={real} />
               <div className={film.words}>
                 <h2 id={`${p.slug}-title`} className={film.title}>
                   {p.name}
@@ -161,7 +163,7 @@ export default function Home() {
         </div>
 
         <section id="contact" data-stop="5" className={film.contact} aria-labelledby="contact-title">
-          <Still stop={5} />
+          <Still stop={5} real={real} />
           <div data-tone className={page.letter}>
             <h2 id="contact-title" className={page.heading}>
               Write to me
@@ -173,9 +175,11 @@ export default function Home() {
             <a href={`mailto:${site.email}`}>{site.email}</a>
             <a href={site.github}>GitHub</a>
             <a href={site.linkedin}>LinkedIn</a>
+            {real && <CarCredit />}
           </footer>
         </section>
       </main>
+      {children}
     </Film>
   );
 }

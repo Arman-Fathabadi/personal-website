@@ -1,12 +1,13 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, BackSide, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh,
-  MeshBasicNodeMaterial, SphereGeometry, type Texture, type UniformNode, type Vector4,
+  AdditiveBlending, BufferAttribute, BufferGeometry, BackSide, Color, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh,
+  MeshBasicNodeMaterial, SphereGeometry, Vector4, type Texture, type UniformNode,
 } from 'three/webgpu';
 import {
-  Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, fract, mix, mod, normalize, positionLocal,
+  Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, dot, fract, mix, mod, normalize, positionLocal,
   positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
-import { random } from '../city';
+import { random } from '../random';
+import type { Day } from './day';
 import { beamLight, HAZE_HIGH, HAZE_LOW, lampLight, live, sirenLight } from './light';
 
 function cards(count: number, seed: number) {
@@ -85,4 +86,43 @@ export function buildSpray(puff: Texture, count: number, at: UniformNode<'vec4',
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;
   return mesh;
+}
+
+/** Dry dust behind the wheels: it hangs in the air, spreads and is left behind by the car. */
+export function buildDust(puff: Texture, count: number, day: Day, color: string) {
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  const { r, g, b } = new Color(color);
+  /** The car's place across the road, its speed, and how much dust there is. */
+  const now = uniform(new Vector4(0, 0, 0, 0));
+  const s = seed();
+  const life = fract(live.time.mul(s.w.mul(0.25).add(0.42)).add(s.x)).toVar('age');
+  const side = s.y.sub(0.5).sign();
+  const center = vec3(
+    now.x.add(side.mul(0.84)).add(s.z.sub(0.5).mul(0.4)).add(side.mul(life).mul(s.z.mul(1.5))),
+    life.mul(s.z.mul(1.1).add(0.5)).add(0.1),
+    // The wake drags it along at first; then it stays where it is and the car drives away from it.
+    pow(life, 1.7).mul(now.y).mul(s.y.mul(0.4).add(0.8)).add(1.45),
+  );
+  const size = pow(life, 0.8).mul(s.z.mul(1.6).add(2.6)).add(0.4);
+  const turn = s.z.mul(6.3).add(life.mul(s.y.sub(0.5)));
+  const corner = vec2(positionLocal.x.mul(cos(turn)).sub(positionLocal.y.mul(sin(turn))), positionLocal.x.mul(sin(turn)).add(positionLocal.y.mul(cos(turn)))).mul(size);
+  m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(center, 1)).add(vec4(corner, 0, 0)));
+  const above = varying(center.y.add(corner.y));
+  const glow = pow(clamp(dot(normalize(center.sub(cameraPosition)), day.towards), 0, 1), 6).mul(1.6).add(0.32);
+  const lit = varying(day.air.haze(vec3(r, g, b).mul(day.air.fill(center, vec3(0, 1, 0)).add(day.sun.mul(glow))), center));
+  const alpha = varying(smoothstep(0, 0.08, life).mul(pow(life.oneMinus(), 1.8)).mul(now.w).mul(0.42));
+  m.colorNode = vec4(lit, texture(puff, uv()).r.mul(alpha).mul(smoothstep(0, 0.5, above)));
+  const mesh = new Mesh(cards(count * 2, 77) as BufferGeometry, m);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 5;
+  return {
+    mesh,
+    /** The amount follows the speed but lags, so dust still hangs there after the car slows down. */
+    follow(x: number, speed: number, dt: number) {
+      const v = now.value;
+      v.x = x;
+      v.y += (speed - v.y) * (1 - Math.exp(-dt * 1.6));
+      v.w += (Math.min(1, speed / 22) - v.w) * (1 - Math.exp(-dt * (speed / 22 > v.w ? 4 : 1.1)));
+    },
+  };
 }

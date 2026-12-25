@@ -235,8 +235,9 @@ export function createFilm(canvas: HTMLCanvasElement, { still = false, onFrame }
   const glow = glowTexture();
   const portrait = () => canvas.clientWidth < canvas.clientHeight * 0.9;
   let tall = portrait();
+  const red = new MeshStandardMaterial({ color: '#8f1038', roughness: 0.42, metalness: 0.05 });
   const buildName = () => {
-    const l = tall ? buildLetters(['MAN', 'AR'], 1, 12, 5, '#8f1038') : buildLetters(['ARMAN'], 3, 12.5, 5, '#8f1038');
+    const l = tall ? buildLetters(['MAN', 'AR'], 1, 12, 5, red) : buildLetters(['ARMAN'], 3, 12.5, 5, red);
     l.group.position.z = LETTERS_Z;
     return l;
   };

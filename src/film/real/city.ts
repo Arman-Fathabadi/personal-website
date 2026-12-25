@@ -6,7 +6,7 @@ import {
   Fn, abs, attribute, cross, dot, float, floor, fract, fwidth, max, min, mix, normalWorld, normalize,
   positionWorld, sign, sin, smoothstep, step, texture, varying, vec2, vec3, vec4,
 } from 'three/tsl';
-import { random } from '../city';
+import { random } from '../random';
 import { SKINS, skinColor, skinNormal, type Skins } from './skins';
 import { beamLight, eyeRay, fresnel, FRONT, gleam, hash2, haze, LAMP_GAP, LAMP_X, LAMP_Y, live, LOOP, ROAD_HALF, street, streetLight } from './light';
 

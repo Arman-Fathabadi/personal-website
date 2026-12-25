@@ -1,29 +1,65 @@
 import {
-  AgXToneMapping, Matrix4, RenderPipeline, SRGBColorSpace, Vector3, Vector4, type Node, type PerspectiveCamera, type Scene, type WebGPURenderer,
+  AgXToneMapping, Matrix4, RenderPipeline, RenderTarget, Scene, SRGBColorSpace, Vector2, Vector3, Vector4, type Node, type PerspectiveCamera,
+  type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, abs, clamp, cos, dot, float, getViewPosition, hash, interleavedGradientNoise, length, max, mix, normalize, pass, pow, renderOutput, rtt, screenCoordinate, screenSize, sin, smoothstep,
-  step, uniform, uv, vec2, vec3, vec4,
+  Fn, If, abs, clamp, cos, dot, exp, float, getViewPosition, hash, interleavedGradientNoise, length, max, mix, normalize, pass, pow, renderOutput, rtt, screenCoordinate, screenSize, sin, smoothstep,
+  step, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { live, mist } from './light';
 
-export type LensOptions = { samples: number; blurSteps: number; depth: boolean; mist: number };
+export type LensOptions = { samples: number; blurSteps: number; depth: boolean; mist: number; shafts: number };
 
-/** Everything between the 3D scene and the screen: motion blur, focus, glow, film colour and grain. */
-export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera, options: LensOptions) {
+/** How a scene is filmed and developed. */
+export type Film = {
+  exposure: number;
+  /** White balance, as the camera would choose it. */
+  balance: [number, number, number];
+  color: number;
+  /** Strength of the S-curve. */
+  contrast: number;
+  /** Tint of the dark and of the bright parts. */
+  shadows: [number, number, number];
+  lights: [number, number, number];
+  bloom: number;
+  corners: number;
+  /** Metres in front of and behind the car that stay sharp, and the size of the blur beyond. */
+  sharp: number;
+  bokeh: number;
+  /** Brightness of the light shafts round the sun. */
+  shafts: number;
+  night?: boolean;
+};
+
+/** Everything between the 3D scene and the screen: motion blur, focus, glow, film colour and grain. One for all scenes. */
+export function buildLens(renderer: WebGPURenderer, camera: PerspectiveCamera, options: LensOptions) {
   const unproject = uniform(new Matrix4());
   const toWorld = uniform(new Matrix4());
   const toScreen = uniform(new Matrix4());
-  /** Metres the street moves while the shutter is open. */
+  /** Metres the ground moves while the shutter is open. */
   const smear = uniform(0);
   const focus = uniform(9);
   /** The cars travel with the camera, so they stay sharp. Same footprints as their shadows. */
   const still = [0, 1, 2, 3].map(() => uniform(new Vector4(0, 1e4, 0, 0)));
+  const night = uniform(0);
+  const balance = uniform(new Vector3(1, 1, 1));
+  const colorful = uniform(1);
+  const contrast = uniform(0);
+  const shadows = uniform(new Vector3(1, 1, 1));
+  const lights = uniform(new Vector3(1, 1, 1));
+  const corners = uniform(0.5);
+  const sharp = uniform(22);
+  const bokeh = uniform(0.9);
+  /** Position of the sun in the picture, and how strongly light streams from there. */
+  const sunAt = uniform(new Vector3(0.5, 0.5, 0));
+  /** Fog that closes in while one scene takes over from another. */
+  const veil = uniform(0);
+  const veilColor = uniform(new Vector3());
 
-  const view = pass(scene, camera, { samples: options.samples });
+  const view = pass(new Scene(), camera, { samples: options.samples });
   const picture = view.getTextureNode();
   let color: ReturnType<typeof vec4> = picture as unknown as ReturnType<typeof vec4>;
 
@@ -33,9 +69,25 @@ export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: Perspe
   const air = rtt(
     Fn(() => {
       const at = uv();
-      const p = toWorld.mul(vec4(getViewPosition(at, depth.sample(at).r, unproject), 1)).xyz.toVar();
-      const away = p.sub(eye).toVar();
-      return vec4(mist(eye, normalize(away), length(away), interleavedGradientNoise(screenCoordinate), options.mist), 1);
+      const out = vec3(0).toVar();
+      If(night.greaterThan(0.5), () => {
+        const p = toWorld.mul(vec4(getViewPosition(at, depth.sample(at).r, unproject), 1)).xyz.toVar();
+        const away = p.sub(eye).toVar();
+        out.assign(mist(eye, normalize(away), length(away), interleavedGradientNoise(screenCoordinate), options.mist));
+      }).ElseIf(sunAt.z.greaterThan(0.001), () => {
+        // Walk towards the sun and count how much open sky lies on the way.
+        const step_ = sunAt.xy.sub(at).div(options.shafts).mul(0.92).toVar();
+        const start = interleavedGradientNoise(screenCoordinate);
+        for (let i = 0; i < options.shafts; i++) {
+          const q = at.add(step_.mul(float(i).add(start))).toVar();
+          const inside = step(0, q.x).mul(step(q.x, 1)).mul(step(0, q.y)).mul(step(q.y, 1));
+          const open = step(0.99999, depth.sample(q).r);
+          out.addAssign(picture.sample(q).rgb.min(7).mul(open).mul(inside).mul(Math.pow(0.965, i * (24 / options.shafts))));
+        }
+        const far = length(sunAt.xy.sub(at).mul(vec2(screenSize.x.div(screenSize.y), 1)));
+        out.mulAssign(sunAt.z.div(options.shafts).mul(exp(far.mul(-1.6))));
+      });
+      return vec4(out, 1);
     })(),
     null,
     null,
@@ -63,7 +115,7 @@ export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: Perspe
       return vec4(sum.div(options.blurSteps), 1);
     })();
   }
-  if (options.depth) color = dof(color, view.getViewZNode(), focus, 22, 0.9) as unknown as typeof color;
+  if (options.depth) color = dof(color, view.getViewZNode(), focus, sharp, bokeh) as unknown as typeof color;
 
   // Four taps in a small turning square hide the grain of the few steps.
   const mistAt = Fn(() => {
@@ -73,46 +125,108 @@ export function buildLens(renderer: WebGPURenderer, scene: Scene, camera: Perspe
     const tap = (o: Node<'vec2'>) => air.sample(uv().add(o)).rgb;
     return tap(a).add(tap(a.negate())).add(tap(b)).add(tap(b.negate())).mul(0.25);
   })();
-  color = vec4(color.rgb.add(mistAt), 1);
+  // Kept under its own name: the function runs after `color` has moved on.
+  const filmed = color;
+  const veiled = Fn(() => {
+    const at = uv();
+    const far = length(getViewPosition(at, depth.sample(at).r, unproject));
+    const thick = far.mul(veil).mul(0.11);
+    return mix(filmed.rgb.add(mistAt), veilColor, exp(thick.mul(thick).negate()).oneMinus());
+  })();
+  color = vec4(veiled, 1);
   const glow = bloom(color, 0.34, 0.7, 1.3);
-  // White balance between the warm lamps and the blue night, as a camera would choose it.
-  const balanced = vec4(color.rgb.add(glow.rgb).mul(vec3(0.93, 0.985, 1.1)), 1);
+  const balanced = vec4(color.rgb.add(glow.rgb).mul(balance), 1);
   const shown = renderOutput(balanced, AgXToneMapping, SRGBColorSpace);
   // Bright edges stay jagged when they are smoothed before the film curve, so smooth them once more after it.
-  const developed = options.blurSteps > 0 ? (fxaa(shown) as unknown as typeof shown) : shown;
-  const pipeline = new RenderPipeline(renderer);
-  pipeline.outputColorTransform = false;
-  pipeline.outputNode = Fn(() => {
-    const c = developed.rgb.toVar();
+  const smooth = options.blurSteps > 0 ? (fxaa(shown) as unknown as typeof shown) : shown;
+  const developed = Fn(() => {
+    const c = smooth.rgb.toVar();
     const l = dot(c, vec3(0.2126, 0.7152, 0.0722)).toVar();
-    // Film look: a firm S-curve, cool shadows and warm lights.
-    c.assign(mix(vec3(l), c, 1.28));
-    c.assign(clamp(c, 0, 1));
-    c.assign(mix(c, c.mul(c).mul(c.mul(-2).add(3)), 0.7));
-    c.mulAssign(mix(vec3(0.92, 0.985, 1.1), vec3(1.035, 1, 0.955), smoothstep(0.05, 0.6, l)));
+    c.assign(clamp(mix(vec3(l), c, colorful), 0, 1));
+    c.assign(mix(c, c.mul(c).mul(c.mul(-2).add(3)), contrast));
+    c.mulAssign(mix(shadows, lights, smoothstep(0.05, 0.6, l)));
     const at = uv().sub(0.5);
-    c.mulAssign(smoothstep(0.32, 0.98, length(at.mul(vec2(1, 0.92)))).mul(0.5).oneMinus());
+    c.mulAssign(smoothstep(0.32, 0.98, length(at.mul(vec2(1, 0.92)))).mul(corners).oneMinus());
     const grain = hash(screenCoordinate.x.add(screenCoordinate.y.mul(1973)).add(live.time.mul(24).floor().mul(7919)).toUint()).sub(0.5);
-    c.addAssign(grain.mul(0.035).mul(pow(l.oneMinus(), 2)));
+    c.addAssign(grain.mul(0.035).mul(pow(l.oneMinus(), 2).add(0.12)));
     return vec4(c, 1);
   })();
 
+  const pipeline = new RenderPipeline(renderer);
+  pipeline.outputColorTransform = false;
+  pipeline.outputNode = developed;
+  // The last picture of the scene before, melting into the first ones of the next.
+  const held = new RenderTarget(1, 1, { depthBuffer: false });
+  const hold = uniform(0);
+  const melting = new RenderPipeline(renderer);
+  melting.outputColorTransform = false;
+  melting.outputNode = vec4(mix(developed.rgb, texture(held.texture, uv()).rgb, hold), 1);
+
+  const size = new Vector2();
+  const at = new Vector3();
+  let exposure = 1;
+  let shafts = 0;
+  const prepare = () => {
+    renderer.toneMappingExposure = exposure;
+    eye.value.copy(camera.position);
+    unproject.value.copy(camera.projectionMatrixInverse);
+    toWorld.value.copy(camera.matrixWorld);
+    toScreen.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  };
   return {
     smear,
     focus,
     still,
-    draw() {
-      eye.value.copy(camera.position);
-      unproject.value.copy(camera.projectionMatrixInverse);
-      toWorld.value.copy(camera.matrixWorld);
-      toScreen.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    veil,
+    veilColor,
+    /** Share of the previous scene still showing. */
+    hold,
+    view,
+    /** Points the lens at a scene and sets it up the way that scene is filmed. */
+    show(scene: Scene, film: Film) {
+      view.scene = scene;
+      exposure = film.exposure;
+      shafts = film.shafts;
+      night.value = film.night ? 1 : 0;
+      balance.value.set(...film.balance);
+      colorful.value = film.color;
+      contrast.value = film.contrast;
+      shadows.value.set(...film.shadows);
+      lights.value.set(...film.lights);
+      corners.value = film.corners;
+      sharp.value = film.sharp;
+      bokeh.value = film.bokeh;
+      glow.strength.value = film.bloom;
+    },
+    /** Says where the sun is, as a direction, so that light can stream from it. */
+    sun(direction?: Vector3) {
+      if (!direction || !shafts) return void (sunAt.value.z = 0);
+      at.copy(camera.position).addScaledVector(direction, 500).project(camera);
+      const seen = at.z < 1 ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(at.x), Math.abs(at.y)) - 1) / 0.6) : 0;
+      sunAt.value.set(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5, shafts * seen);
+    },
+    /** Keeps the picture as it is now, to melt it into the next scene. */
+    keep() {
+      renderer.getDrawingBufferSize(size);
+      held.setSize(size.x, size.y);
+      prepare();
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(held);
       pipeline.render();
+      renderer.setRenderTarget(before);
+    },
+    draw() {
+      prepare();
+      (hold.value > 0.002 ? melting : pipeline).render();
     },
     dispose() {
       view.dispose();
       glow.dispose();
       air.dispose();
+      held.dispose();
       pipeline.dispose();
+      melting.dispose();
     },
   };
 }
+export type Lens = ReturnType<typeof buildLens>;

@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
-import ChasePreview from '@/components/ChasePreview';
-import Header from '@/components/Header';
+import Home from '@/components/Home';
+import PreviewTools from '@/components/PreviewTools';
 
 export const metadata: Metadata = {
-  title: 'Realistic chase, test scene | Arman Fathabadi',
+  title: 'Realistic film, test page | Arman Fathabadi',
   robots: { index: false, follow: false },
 };
 
+/** The home page with the realistic film, until it replaces the one at `/`. */
 export default function Preview() {
   return (
-    <ChasePreview>
-      <Header light />
-    </ChasePreview>
+    <Home real>
+      <PreviewTools />
+    </Home>
   );
 }

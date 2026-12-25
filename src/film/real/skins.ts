@@ -11,18 +11,18 @@ export const PAVING = 6;
 
 export type Skins = { colors: DataArrayTexture; normals?: DataArrayTexture; dispose(): void };
 
-/** Loads the sheet and cuts it into layers, which repeat without seams. */
-export async function loadSkins(url: string, withNormals: boolean): Promise<Skins> {
+/** Loads a sheet with colours on the left and slopes on the right, and cuts it into layers, which repeat without seams. */
+export async function loadSkins(url: string, withNormals: boolean, rows: number = SKINS.length): Promise<Skins> {
   const blob = await (await fetch(url)).blob();
   const picture = await createImageBitmap(blob);
-  const size = picture.height / SKINS.length;
+  const size = picture.height / rows;
   const cut = (x: number, colors: string) => {
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = picture.height;
     const pen = canvas.getContext('2d', { willReadFrequently: true })!;
     pen.drawImage(picture, -x, 0);
-    const t = new DataArrayTexture(new Uint8Array(pen.getImageData(0, 0, size, picture.height).data.buffer), size, size, SKINS.length);
+    const t = new DataArrayTexture(new Uint8Array(pen.getImageData(0, 0, size, picture.height).data.buffer), size, size, rows);
     t.colorSpace = colors;
     t.wrapS = t.wrapT = RepeatWrapping;
     t.minFilter = LinearMipmapLinearFilter;
