@@ -162,6 +162,11 @@
   opacity: 1;
 }
 
+/* The coin gets to the buttons before it gets to the menu. */
+.film[data-bright='gold'] .hush {
+  background: rgb(216 162 106 / 0.6);
+}
+
 /* The buttons are on the sleeve of the jacket here. */
 .film[data-scene='5']:not([data-bright]) .hush {
   background: rgb(26 14 14 / 0.6);
@@ -568,7 +573,7 @@
 }
 
 .film[data-scene='7'] .top::before {
-  opacity: 1;
+  bottom: -1.75rem;
 }
 
 .contact::before {
@@ -871,7 +876,8 @@
     display: none;
   }
 
-  .top::before {
+  .top::before,
+  .film[data-scene='7'] .top::before {
     bottom: -7rem;
   }
 

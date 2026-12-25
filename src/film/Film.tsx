@@ -11,11 +11,13 @@ const HOLD = 0.3;
 
 /** Stretches of the film that are bright enough for dark text: at the top, where the menu is, and at the bottom, where the buttons are. */
 const BRIGHT_TOP = [[0, 0.5], [1.6, 3.44], [4.43, 5.28]];
-const BRIGHT_BOTTOM = [[1.6, 3.44], [4.43, 4.84], [5.16, 5.28]];
+const BRIGHT_BOTTOM = [[1.6, 3.44], [4.405, 4.84], [5.16, 5.28]];
 /** Where the blue table of the calculator gives way to the warm one of the week. */
 const WARM = 2.47;
 /** From here on the coin, and then the sun, turns everything gold. */
 const GOLD = 4;
+/** The last scene. */
+const END = 7;
 
 /** 1 while the film rests at a stop, 0 on the way to another. */
 const near = (t: number, [from, until]: number[]) => {
@@ -119,7 +121,9 @@ export default function Film({ children }: { children: React.ReactNode }) {
       else delete host.dataset.bright;
       host.toggleAttribute('data-gold', colour === 'gold' && within(BRIGHT_TOP));
       host.toggleAttribute('data-under', texts.some(over(80, 52)));
-      host.style.setProperty('--between', (tone ? 0 : 1 - still).toFixed(3));
+      // The last scene has no shade of its own at the top, because it would move up with the letter.
+      const shade = scene === END ? 1 : 1 - still;
+      host.style.setProperty('--between', (tone ? 0 : shade).toFixed(3));
       host.dataset.scene = String(scene);
       // On phones the buttons are at the top, elsewhere at the bottom.
       const low = window.innerWidth > 640 ? window.innerHeight - 24 : 82;
