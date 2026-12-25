@@ -9,7 +9,7 @@ export type Quality = 'high' | 'middle' | 'low';
 export const LEVELS = {
   high: { pixels: 2.2e6, mirror: 0.5, taps: 7, samples: 4, blurSteps: 12, depth: true, rain: 2600, spray: 46, cops: 3, shadow: 2048, mist: 10, shafts: 24, fronts: 4096, relief: true, small: false },
   middle: { pixels: 1.4e6, mirror: 0.4, taps: 5, samples: 4, blurSteps: 9, depth: false, rain: 1500, spray: 30, cops: 3, shadow: 2048, mist: 7, shafts: 16, fronts: 4096, relief: true, small: false },
-  low: { pixels: 0.95e6, mirror: 0.3, taps: 3, samples: 4, blurSteps: 0, depth: false, rain: 700, spray: 16, cops: 2, shadow: 1024, mist: 4, shafts: 10, fronts: 2048, relief: false, small: true },
+  low: { pixels: 1.25e6, mirror: 0.3, taps: 3, samples: 4, blurSteps: 0, depth: false, rain: 700, spray: 16, cops: 2, shadow: 1024, mist: 4, shafts: 10, fronts: 2048, relief: false, small: true },
 };
 export type Level = (typeof LEVELS)[Quality];
 

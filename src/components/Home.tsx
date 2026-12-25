@@ -50,7 +50,7 @@ export default function Home() {
         <section data-stop="0" className={`${film.stop} ${film.opening}`}>
           <div className={film.pin}>
             <Still stop={0} eager />
-            <div className={film.words}>
+            <div data-words className={film.words}>
               <h1 className={film.lede}>
                 <span className="sr-only">Arman Fathabadi. </span>I build games, apps and tools
               </h1>
@@ -80,11 +80,14 @@ export default function Home() {
           >
             <div className={film.pin}>
               <Still stop={p.stop} />
-              <div className={film.words}>
+              <div data-words className={film.words}>
                 <h2 id={`${p.slug}-title`} className={film.title}>
                   {p.name}
                 </h2>
-                <p className={film.body}>{p.summary}</p>
+                <p className={film.body}>
+                  <span className={film.full}>{p.summary}</span>
+                  <span className={film.brief}>{p.brief}</span>
+                </p>
                 {p.stop === 1 && (
                   <p className={`${film.body} ${film.quiet} ${film.steer}`}>
                     <span className={film.mouse}>Move your mouse or use the left and right arrow keys to steer.</span>
@@ -115,7 +118,7 @@ export default function Home() {
           <div className={film.pin}>
             <Still stop={5} />
             <span role="img" aria-label="Arman Fathabadi in a quilted jacket, in front of a low sun" className="sr-only" />
-            <div className={film.words}>
+            <div data-words className={film.words}>
               <h2 id="about-title" className={film.title}>
                 About me
               </h2>
@@ -125,7 +128,8 @@ export default function Home() {
               </p>
               <p className={film.body}>
                 I like building things people can use right away: a game you can feel, a calculator you can trust, a budget
-                that a whole family shares. I care about making them accessible to everyone and solid underneath.
+                that a whole family shares.
+                <span className={film.full}> I care about making them accessible to everyone and solid underneath.</span>
               </p>
             </div>
           </div>
@@ -165,7 +169,7 @@ export default function Home() {
 
         <section id="contact" data-stop="7" className={film.contact} aria-labelledby="contact-title">
           <Still stop={7} />
-          <div data-tone className={page.letter}>
+          <div data-tone data-words className={page.letter}>
             <h2 id="contact-title" className={page.heading}>
               Write to me
             </h2>

@@ -70,7 +70,7 @@ export default function SystemPage() {
           {scenes.map(([stop, name]) => (
             <li key={name}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/film/still-${stop}-wide.webp?v=3`} alt="" width={1600} height={1000} loading="lazy" />
+              <img src={`/film/still-${stop}-wide.webp?v=4`} alt="" width={1600} height={1000} loading="lazy" />
               {name}
             </li>
           ))}

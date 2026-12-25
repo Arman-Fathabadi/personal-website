@@ -14,6 +14,9 @@ export function buildFigure(photo: Texture, form: Texture, sun: Node<'vec3'>) {
   const sunSize = uniform(0.3);
   /** Out of focus: which smaller copy of the photo is shown. */
   const blur = uniform(0);
+  /** Share of the photo that fades out towards its lower edge, and how much there is to see of all of it. */
+  const fade = uniform(0);
+  const seen = uniform(1);
 
   const m = new MeshBasicNodeMaterial({ transparent: true, side: DoubleSide, alphaTest: 0.02 });
   m.colorNode = Fn(() => {
@@ -30,12 +33,12 @@ export function buildFigure(photo: Texture, form: Texture, sun: Node<'vec3'>) {
     const luma = dot(own.rgb, vec3(0.2126, 0.7152, 0.0722));
     const rim = edge.mul(mix(leans, float(1), 0.35)).mul(close.mul(0.85).add(0.15)).mul(behind);
     const lit = own.rgb.max(0.002).mul(front);
-    return vec4(lit.add(sun.mul(rim).mul(clamp(luma.mul(1.6).add(0.1), 0, 1))), own.a);
+    return vec4(lit.add(sun.mul(rim).mul(clamp(luma.mul(1.6).add(0.1), 0, 1))), own.a.mul(smoothstep(float(-0.001), fade.add(0.001), uv().y)).mul(seen));
   })();
   const mesh = new Mesh(new PlaneGeometry(1, 1), m);
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
   // Too close to the ground's mirrors to show up in them.
   mesh.layers.set(1);
-  return { mesh, front, behind, sunAt, sunSize, blur };
+  return { mesh, front, behind, sunAt, sunSize, blur, fade, seen };
 }

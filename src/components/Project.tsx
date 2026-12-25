@@ -31,7 +31,7 @@ export default function Project({ project }: { project: ProjectData }) {
         <section data-stop={project.stop} className={`${film.stop} ${look.scene} ${film.alone}`}>
           <div className={film.pin}>
             <Still stop={project.stop} eager />
-            <div className={film.words}>
+            <div data-words className={film.words}>
               <h1 className={film.title}>{project.name}</h1>
               <p className={film.body}>
                 {project.kind}, {project.when}

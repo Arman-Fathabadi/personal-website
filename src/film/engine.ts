@@ -7,11 +7,13 @@ import type { Graph } from './expression';
 import { loadModel, type Model } from './cars';
 import { loadSky } from './day';
 import { buildDrive } from './drive';
+import { buildFit, COMPOSED, type Room } from './fit';
 import { buildLens } from './lens';
 import { live } from './light';
 import { during, LEVELS, soft, type Kit, type MakeShot, type Moment, type Quality, type Shot } from './shot';
 import { loadSkins, type Skins } from './skins';
 
+export type { Room } from './fit';
 export type { Quality } from './shot';
 
 const FILES = '/film/';
@@ -39,6 +41,8 @@ const VEIL = 0.1;
 export type Film = {
   /** Film position: opening, chase, calculator, week, dunes, about, experience and contact are 0 to 7. */
   seek(t: number, now?: boolean): void;
+  /** The room that the words leave free at each stop, on phones. */
+  frame(rooms: (Room | undefined)[]): void;
   /** Pointer position from -1 to 1 on both axes. */
   point(x: number, y: number): void;
   /** Steering from the keyboard, -1 to 1. */
@@ -70,6 +74,8 @@ export type FilmOptions = {
   at?: number;
   /** First and last film position the page can reach. Scenes outside are never loaded. */
   reach?: [first: number, last: number];
+  /** The room that the words leave free at each stop, on phones. */
+  rooms?: (Room | undefined)[];
   /** Called after every drawn frame with the film position, and with the one on screen, which waits while a scene is loading. */
   onFrame?: (t: number, seen: number) => void;
 };
@@ -142,6 +148,8 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
 
   const lens = buildLens(renderer, camera, level);
   const drive = buildDrive();
+  const fit = buildFit();
+  fit.set(options.rooms ?? [], true);
   const ready: (Shot | undefined)[] = [];
   const coming: (Promise<void> | undefined)[] = [];
   const indexAt = (t: number) => Math.max(0, SHOTS.findIndex((s) => t <= s.to));
@@ -204,7 +212,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     );
     camera.lookAt(aim);
     camera.rotateZ(d.roll * 0.4);
-    frameView(tall, pose, 1 + clamp(lag, 0, 0.8) * 0.05 * calm * tied);
+    frameView(at_, tall, pose, 1 + clamp(lag, 0, 0.8) * 0.05 * calm * tied);
 
     const now: Moment = { t: at_, dt, time, z, speed, travelled, drive: d, camera, facing, tall };
     for (const f of lens.still) f.value.set(0, 1e4, 0, 0);
@@ -231,7 +239,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     camera.translateX((pointer.sx + Math.sin(time * 0.23) * 0.35) * calm);
     camera.translateY((pointer.sy * -0.6 + Math.sin(time * 0.31) * 0.15) * calm);
     camera.lookAt(aim);
-    frameView(tall, view, 1);
+    frameView(at_, tall, view, 1);
     shot.place({ t: at_, dt, time, z: lastZ, speed, travelled, drive: drive.now, camera, facing: 1, tall });
     speed = shot.car?.speed ?? 0;
     for (const f of lens.still) f.value.set(0, 1e4, 0, 0);
@@ -243,12 +251,13 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
   };
 
   /** The shots are framed for 16:10 and 1:2. Narrower screens see more above and below, not less at the sides. */
-  const frameView = (tall: boolean, pose: { fov: number; shiftX: number; shiftY: number }, wider: number) => {
+  const frameView = (at_: number, tall: boolean, pose: { fov: number; shiftX: number; shiftY: number }, wider: number) => {
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
-    const narrower = Math.max(1, ((tall ? 0.5 : 1.58) * h) / w);
-    camera.fov = 2 * MathUtils.radToDeg(Math.atan(Math.tan(degToRad(pose.fov / 2)) * narrower * wider));
-    camera.setViewOffset(w, h, -pose.shiftX * w, pose.shiftY * h, w, h);
+    const narrower = Math.max(1, ((tall ? COMPOSED.tall : COMPOSED.wide) * h) / w);
+    const { scale, x, y } = fit.at(at_, tall, w, h);
+    camera.fov = 2 * MathUtils.radToDeg(Math.atan((Math.tan(degToRad(pose.fov / 2)) * narrower * wider) / scale));
+    camera.setViewOffset(w, h, -(pose.shiftX * scale + x) * w, (pose.shiftY * scale - y) * h, w, h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   };
@@ -425,6 +434,7 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     if (!hushed) time += dt;
     t = damp(t, goal, 5.5, dt);
     if (Math.abs(t - goal) < 0.0002) t = goal;
+    fit.step(dt);
     pointer.sx = damp(pointer.sx, pointer.x, 4, dt);
     pointer.sy = damp(pointer.sy, pointer.y, 4, dt);
     cruise = damp(cruise, hushed || still ? 0 : CRUISE * during(t, 0.5, 0.8, 1.2, 1.6), 5, dt);
@@ -496,6 +506,10 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
           options.onFrame?.(t, shown < 0 ? t : clampTo(shown));
         }
       }
+    },
+    frame(rooms) {
+      fit.set(rooms, still || !raf);
+      if (!raf) draw();
     },
     point(x, y) {
       pointer.x = x;

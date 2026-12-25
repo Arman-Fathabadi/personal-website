@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Film as Engine, Quality } from './engine';
+import type { Film as Engine, Quality, Room } from './engine';
 import type { Graph } from './expression';
 import type { Sound } from './sound';
 import styles from './Film.module.css';
@@ -18,6 +18,34 @@ const WARM = 2.47;
 const GOLD = 4;
 /** The last scene. */
 const END = 7;
+
+/** Height of the menu, in pixels: the picture keeps clear of it on phones. */
+const MENU = 60;
+
+/**
+ * What the words of each stop leave free on phones and upright tablets: everything between the menu and the words, or beside
+ * them when the phone is on its side. Everywhere else the scenes are composed around the words already.
+ */
+function measure(stops: HTMLElement[], canvas: HTMLCanvasElement) {
+  const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
+  const rooms: (Room | undefined)[] = [];
+  const upright = w < h * 0.9;
+  if (!upright && h > 480) return rooms;
+  // Beside the words, the picture has to end where the browser's bar may begin.
+  let low = 1;
+  // All but the photo, which has to reach the lower edge.
+  const about = stops.find((s) => s.dataset.stop === '5');
+  for (const s of stops) {
+    const words = s.querySelector<HTMLElement>('[data-words]');
+    if (!words) continue;
+    const [box, frame] = [words, words.parentElement!].map((e) => e.getBoundingClientRect());
+    low = Math.min(low, (box.bottom - frame.top) / h);
+    rooms[Number(s.dataset.stop)] = upright
+      ? { left: 0.03, right: 0.97, top: MENU / h, bottom: (box.top - frame.top - 34) / h }
+      : { left: (box.right - frame.left + 8) / w, right: 0.98, top: MENU / h, bottom: s === about ? 1 : low };
+  }
+  return rooms;
+}
 
 /** 1 while the film rests at a stop, 0 on the way to another. */
 const near = (t: number, [from, until]: number[]) => {
@@ -38,7 +66,7 @@ export const useFilm = () => useContext(FilmContext);
  * Runs the 3D film behind the page. Sections marked `data-stop="2"` are where it rests at film
  * position 2; scrolling between two of them moves the camera from one to the next. With
  * `data-until="6.35"` as well, the film goes on slowly to that position while the `data-text` in the
- * section scrolls by in front of it. Sections marked `data-cover` hide the film. The header takes
+ * section scrolls by in front of it. `data-words` marks the words that the picture makes room for on phones. Sections marked `data-cover` hide the film. The header takes
  * the background of any `data-tone` section it is on top of. Add `?quality=high`, `middle` or `low`
  * to the address to choose how much the graphics chip has to do, or `?webgl` to do without WebGPU.
  */
@@ -60,11 +88,12 @@ export default function Film({ children }: { children: React.ReactNode }) {
     const stops = [...host.querySelectorAll<HTMLElement>('[data-stop]')];
     const covers = [...host.querySelectorAll<HTMLElement>('[data-cover]')];
     const texts = [...host.querySelectorAll<HTMLElement>('[data-text]')];
+    const letters = [...host.querySelectorAll<HTMLElement>('[data-tone]')];
     const header = host.querySelector<HTMLElement>('header')!;
-    const tones = [...host.querySelectorAll<HTMLElement>('[data-tone]')].map((element) => {
+    const tones = letters.map((element) => {
       const [r, g, b] = getComputedStyle(element).backgroundColor.match(/\d+/g)!.map(Number);
       // Not quite opaque: Chrome cuts a strip off the canvas under a fully opaque fixed header.
-      return { element, color: `rgb(${r} ${g} ${b} / 0.99)`, dark: r * 0.3 + g * 0.6 + b * 0.1 < 128 };
+      return { element, color: `rgb(${r} ${g} ${b} / 0.99)`, solid: `rgb(${r}, ${g}, ${b})`, dark: r * 0.3 + g * 0.6 + b * 0.1 < 128 };
     });
     const value = (s: HTMLElement) => Number(s.dataset.stop);
     const span = (s: HTMLElement) => [value(s), Number(s.dataset.until ?? s.dataset.stop)];
@@ -75,7 +104,8 @@ export default function Film({ children }: { children: React.ReactNode }) {
 
     const position = () => {
       const y = window.scrollY;
-      const h = window.innerHeight;
+      // The browser's own bars come and go while you scroll; the canvas stays as tall as the screen without them.
+      const h = canvas.current!.clientHeight;
       let i = 0;
       while (i < stops.length - 1 && y >= stops[i + 1].offsetTop) i++;
       const [from, until] = span(stops[i]);
@@ -87,6 +117,18 @@ export default function Film({ children }: { children: React.ReactNode }) {
       if (text && y < start) return reduce.matches ? from : from + ((until - from) * (y - top)) / (start - top);
       const share = Math.min(1, Math.max(0, (y - start) / (stops[i + 1].offsetTop - start)));
       return reduce.matches ? [from, to][Math.round(share)] : until + (to - until) * share;
+    };
+
+    // On phones the browser's own bars take the colour of the picture next to them.
+    const bars = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    let tint = '';
+    const tintBars = (solid?: string) => {
+      const key = [solid, host.dataset.header, host.dataset.bright, host.dataset.scene, host.hasAttribute('data-gold')].join();
+      if (key === tint) return;
+      tint = key;
+      const color = solid ?? `rgb(${getComputedStyle(host).getPropertyValue('--veil').trim().split(/\s+/).join(', ')})`;
+      if (bars) bars.content = color;
+      document.body.style.backgroundColor = color;
     };
 
     /** `seen` is the moment on screen, which waits at the edge of a scene while the next one is loading. */
@@ -125,9 +167,11 @@ export default function Film({ children }: { children: React.ReactNode }) {
       const shade = scene === END ? 1 : 1 - still;
       host.style.setProperty('--between', (tone ? 0 : shade).toFixed(3));
       host.dataset.scene = String(scene);
-      // On phones the buttons are at the top, elsewhere at the bottom.
-      const low = window.innerWidth > 640 ? window.innerHeight - 24 : 82;
-      host.toggleAttribute('data-covered', [...covers, ...texts].some(over(window.innerWidth - 40, low)));
+      // The buttons are at the bottom, on phones under the menu, and on phones on their side next to it.
+      const [w, h] = [window.innerWidth, window.innerHeight];
+      const [x, y] = h <= 480 && w > h * 0.9 ? [w - 280, 34] : w <= 640 ? [w - 40, 82] : [w - 40, h - 24];
+      host.toggleAttribute('data-covered', [...covers, ...texts, ...(y === 82 ? letters : [])].some(over(x, y)));
+      tintBars(tone?.solid);
     };
 
     const onScroll = () => {
@@ -149,6 +193,7 @@ export default function Film({ children }: { children: React.ReactNode }) {
           still: reduce.matches,
           at: position(),
           reach: [value(stops[0]), value(stops[stops.length - 1])],
+          rooms: measure(stops, canvas.current!),
           quality: (query.get('quality') as Quality) || undefined,
           webgl: query.has('webgl'),
           onFrame: (t, shown) => {
@@ -170,10 +215,20 @@ export default function Film({ children }: { children: React.ReactNode }) {
       setReady(true);
       setMoves(!reduce.matches);
       onScroll();
+      room.observe(canvas.current!);
+      for (const s of stops) for (const e of s.querySelectorAll('[data-words]')) room.observe(e);
     };
 
+    // Hints and messages make the words longer, and turning the phone changes everything.
+    const room = new ResizeObserver(() => film?.frame(measure(stops, canvas.current!)));
+
     const onPoint = (e: PointerEvent) => {
+      // A finger scrolls the page everywhere but in the chase, where it steers.
+      if (e.pointerType !== 'mouse' && Math.abs(position() - 1) > 0.5) return;
       film?.point((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+    };
+    const onRelease = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') film?.point(0, 0);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -197,6 +252,8 @@ export default function Film({ children }: { children: React.ReactNode }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     window.addEventListener('pointermove', onPoint, { passive: true });
+    window.addEventListener('pointerup', onRelease);
+    window.addEventListener('pointercancel', onRelease);
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);
     document.addEventListener('visibilitychange', onScroll);
@@ -206,10 +263,14 @@ export default function Film({ children }: { children: React.ReactNode }) {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       window.removeEventListener('pointermove', onPoint);
+      window.removeEventListener('pointerup', onRelease);
+      window.removeEventListener('pointercancel', onRelease);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
       document.removeEventListener('visibilitychange', onScroll);
       host.removeEventListener('focusin', onFocus);
+      document.body.style.backgroundColor = '';
+      room.disconnect();
       film?.dispose();
       engine.current = null;
       sound.current?.stop();

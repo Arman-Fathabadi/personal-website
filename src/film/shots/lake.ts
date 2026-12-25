@@ -4,6 +4,7 @@ import { flow } from '../camera';
 import { poseCar } from '../cars';
 import type { Hour } from '../day';
 import { buildFigure } from '../figure';
+import { COMPOSED } from '../fit';
 import { soft, type MakeShot, type Shot } from '../shot';
 import { ROAD } from '../tarmac';
 import { buildFlat } from './salt';
@@ -88,7 +89,7 @@ export const makeLake: MakeShot = async (kit) => {
   /** Width of the screen by its height, and how much more than planned a narrow one sees above and below. */
   const screen = (tall: boolean) => {
     const wide = kit.camera.aspect;
-    return { wide, narrower: Math.max(1, (tall ? 0.5 : 1.58) / wide) };
+    return { wide, narrower: Math.max(1, (tall ? COMPOSED.tall : COMPOSED.wide) / wide) };
   };
   const point = (heading: number, lift: number, out: Vector3) => {
     const [a, b] = [degToRad(heading), degToRad(lift)];
@@ -101,11 +102,8 @@ export const makeLake: MakeShot = async (kit) => {
     const [x, y, z, heading, lift, fov, shiftX, shiftY] = at(tall ? TALL : WIDE, 5);
     const { wide, narrower } = screen(tall);
     const half = Math.tan(degToRad(fov / 2)) * narrower;
-    // The shortest phones need more room for the words below.
-    const short = soft(wide, 0.48, 0.54) * (1 - soft(wide, 0.6, 0.66));
-    const tablet = soft(wide, 0.62, 0.68);
     const place = tall
-      ? { high: Math.min(0.5, wide * 1.12) - 0.05 * short + 0.08 * tablet, x: 0, low: -0.12 + 0.13 * short - 0.12 * tablet }
+      ? { high: 0.46 / narrower, x: 0, low: -0.016 / narrower }
       : { high: Math.min(PLACE_WIDE.high, wide * 0.62), x: edge(wide), low: PLACE_WIDE.low };
     // One metre tall, as in life; so it stands this far away.
     const away = 1 / (place.high * 2 * half);
@@ -169,6 +167,9 @@ export const makeLake: MakeShot = async (kit) => {
         figure.sunSize.value = Math.tan(degToRad(DISC)) * now;
         const light = MathUtils.smoothstep(hour.lift, -DISC, 8);
         figure.behind.value = 5 * light;
+        // Upright screens show its lower edge, so there it comes out of the glare and goes back into it.
+        figure.fade.value = tall ? 0.24 : 0;
+        figure.seen.value = tall ? soft(t, 4.7, 4.9) * (1 - soft(t, 5.09, 5.24)) : 1;
         figure.front.value.set(1.26, 1.08, 0.92).multiplyScalar(lerp(0.3, 1, light));
       }
 

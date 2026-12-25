@@ -106,7 +106,7 @@
 }
 
 .letter .heading {
-  font-size: clamp(1.7rem, 1rem + 2vw, 2.7rem);
+  font-size: min(clamp(1.7rem, 1rem + 2vw, 2.7rem), 7vw);
 }
 
 .letter > p {
@@ -268,6 +268,13 @@
   object-fit: cover;
 }
 
+/* The upright pictures keep their subject in the upper half. */
+@media (max-aspect-ratio: 9/10) {
+  .nextScene {
+    object-position: 50% 8%;
+  }
+}
+
 .nextWords {
   display: grid;
   gap: 0.5rem;
@@ -320,8 +327,9 @@
   justify-content: center;
   gap: 1.25rem;
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: 100lvh;
   padding: 6rem var(--gutter) 3rem;
+  padding-bottom: calc(3rem + 100lvh - 100svh);
   color: var(--salt);
 }
 
@@ -341,4 +349,26 @@
   background:
     linear-gradient(rgb(42 7 25 / 0.85), rgb(42 7 25 / 0) 8rem),
     linear-gradient(75deg, rgb(42 7 25 / 0.92) 25%, rgb(42 7 25 / 0.2) 70%);
+}
+
+/* Upright, the words go below the car. */
+@media (max-aspect-ratio: 9/10) {
+  .lost {
+    justify-content: flex-end;
+    padding-bottom: calc(1.5rem + 100lvh - 100svh);
+  }
+
+  .lost .heading {
+    max-width: none;
+  }
+
+  .lost img {
+    top: -2.25rem;
+  }
+
+  .lost::before {
+    background:
+      linear-gradient(rgb(42 7 25 / 0.85), rgb(42 7 25 / 0) 8rem),
+      linear-gradient(rgb(42 7 25 / 0) 40%, rgb(42 7 25 / 0.94) 58%, rgb(42 7 25) 80%);
+  }
 }
