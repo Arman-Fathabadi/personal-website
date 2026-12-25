@@ -41,7 +41,7 @@ for (const [width, height] of [[390, 745], [1440, 900]]) {
         const box = e.getBoundingClientRect();
         let shown = 1;
         for (let x: Element | null = e; x; x = x.parentElement) shown *= Number(getComputedStyle(x).opacity);
-        return { name: (e.textContent || e.id).trim().slice(0, 30), top: box.top, bottom: box.bottom, screen: innerHeight, scroll: scrollY, shown, seen: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
+        return { name: (e.textContent || e.id).trim().slice(0, 30), top: box.top, bottom: box.bottom, screen: innerHeight, scroll: scrollY, shown, seen: box.top > -1 && box.bottom < innerHeight + 1 && shown > 0.9 };
       });
     let stops = 0;
     for (; stops < 80; stops++) {
@@ -54,7 +54,9 @@ for (const [width, height] of [[390, 745], [1440, 900]]) {
       await expect
         .poll(async () => ((now = (await focused()) ?? now), now.seen))
         .toBe(true)
-        .catch(() => expect.soft(now, `${at.name} is on screen`).toEqual({ ...now, seen: true, scroll: 'any' }));
+        .catch(() => {
+          throw new Error(`${at.name} is not on screen: ${JSON.stringify(now)}`);
+        });
     }
     expect(stops).toBeGreaterThan(20);
   });

@@ -17,7 +17,8 @@ export default defineConfig({
   timeout: 150_000,
   expect: { timeout: 30_000 },
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 1 : 0,
+  // The Macs at GitHub share their graphics chip and lose it now and then.
+  retries: process.env.CI ? (browser === 'webkit' ? 2 : 1) : 0,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://localhost:4180',

@@ -57,6 +57,11 @@
   padding-left: var(--gutter);
 }
 
+.mat {
+  background: var(--mat);
+  color: var(--salt);
+}
+
 .name {
   font-family: var(--font-anybody), sans-serif;
   font-size: clamp(1.5rem, 0.6rem + 2vw, 2.75rem);

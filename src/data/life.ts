@@ -1,5 +1,12 @@
 /** Experience and skills, for the home page and the page that shows everything at a glance. */
-export const jobs = [
+export const jobs: { role: string; place: string; when: string; did: string[]; more?: { href: string; text: string } }[] = [
+  {
+    role: 'Computer science thesis',
+    place: 'Toronto Metropolitan University',
+    when: '2026 to 2027',
+    did: ['Test how many steps a quantum algorithm can take before its errors cost more than the steps gain, in simulations with Python and Qiskit.'],
+    more: { href: '/thesis/', text: 'Try the puzzle behind it' },
+  },
   {
     role: 'Dev team member and contributor',
     place: 'Student clubs, Toronto Metropolitan University',

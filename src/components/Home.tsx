@@ -126,6 +126,13 @@ export default function Home() {
                   {job.did.map((d) => (
                     <li key={d}>{d}</li>
                   ))}
+                  {job.more && (
+                    <li>
+                      <Link href={job.more.href} className={page.inline}>
+                        {job.more.text}
+                      </Link>
+                    </li>
+                  )}
                 </ul>
               </article>
             ))}

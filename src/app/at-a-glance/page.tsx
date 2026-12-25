@@ -7,6 +7,7 @@ import PrintButton from '@/components/PrintButton';
 import { jobs, skills } from '@/data/life';
 import { projects } from '@/data/projects';
 import { site } from '@/data/site';
+import { thesis } from '@/data/thesis';
 import styles from './glance.module.css';
 
 const title = 'Arman Fathabadi at a glance';
@@ -62,10 +63,25 @@ export default function Glance() {
           </article>
         ))}
 
+        <article className={`${styles.band} ${styles.mat}`}>
+          <h2 className={styles.name}>
+            <Link href="/thesis/">Thesis</Link>
+          </h2>
+          <div className={styles.what}>
+            <p>How deep should a quantum circuit be when every step can go wrong? Simulated in Python with Qiskit, 2026 to 2027.</p>
+            <p className={styles.links}>
+              <Link href="/thesis/">Try the puzzle</Link>
+              <a href={thesis.source}>Source code</a>
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/film/glance-5.webp?v=${process.env.FILM_EDITION}`} alt="" width={800} height={400} />
+        </article>
+
         <div className={styles.rest}>
           <section>
             <h2 className={page.subheading}>Experience</h2>
-            {jobs.map((job) => (
+            {jobs.filter((job) => !job.more).map((job) => (
               <article key={job.role} className={styles.job}>
                 <h3>{job.role}</h3>
                 <p>

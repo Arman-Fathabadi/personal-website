@@ -1,0 +1,382 @@
+/* A cutting mat, for a problem that is about cutting. */
+.table {
+  --line: rgb(255 243 222 / 0.1);
+  --bold: rgb(255 243 222 / 0.2);
+
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto 1fr;
+  gap: 1.5rem var(--gutter);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 6.5rem var(--gutter) 2.5rem;
+  background:
+    linear-gradient(var(--bold) 1px, transparent 1px) 0 0 / 15rem 15rem,
+    linear-gradient(90deg, var(--bold) 1px, transparent 1px) 0 0 / 15rem 15rem,
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 3rem 3rem,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 3rem 3rem,
+    var(--mat);
+  color: var(--salt);
+}
+
+.words {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.words h1 {
+  font-size: min(clamp(2.25rem, 0.8rem + 3.5vw, 4.75rem), 9.2vw);
+  text-wrap: balance;
+}
+
+.words p {
+  max-width: 28rem;
+}
+
+/* The mat sits next to the words, the score below them. */
+.game {
+  display: contents;
+}
+
+.mat {
+  position: relative;
+  grid-area: 1 / 2 / 3;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, calc((100svh - 9rem) * 1.25), 50rem);
+  aspect-ratio: 600 / 480;
+}
+
+.mat svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.thread line {
+  stroke: var(--salt);
+  stroke-width: 5;
+  stroke-linecap: butt;
+  stroke-dasharray: 1;
+  stroke-dashoffset: -0;
+  transition:
+    stroke-dashoffset 260ms cubic-bezier(0.2, 1.4, 0.4, 1),
+    transform 420ms cubic-bezier(0.2, 1.8, 0.4, 1),
+    stroke 260ms;
+}
+
+.cut line {
+  stroke: #ffc27a;
+  stroke-dashoffset: 0.3;
+  transform: rotate(7deg);
+}
+
+.pin {
+  position: absolute;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 3px solid var(--dusk);
+  border-radius: 50%;
+  background: var(--salt);
+  translate: -50% -50%;
+  transition:
+    border-radius 220ms,
+    background 220ms,
+    rotate 320ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.pin[aria-pressed='true'] {
+  border-radius: 12%;
+  background: var(--key);
+  rotate: 90deg;
+}
+
+.pin:hover {
+  box-shadow: 0 0 0 4px rgb(255 243 222 / 0.45);
+}
+
+.pin:focus-visible {
+  box-shadow: 0 0 0 7px var(--dusk);
+}
+
+.score {
+  display: grid;
+  align-content: end;
+  gap: 1rem;
+  max-width: 34rem;
+}
+
+.count {
+  min-height: 2.4em;
+  font-family: var(--font-anybody), sans-serif;
+  font-size: clamp(1.375rem, 1rem + 1vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Strips of tape, all measured with the same ruler. */
+.strips {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.strips div {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  align-items: center;
+}
+
+.strips dd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-right: 2.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.strips span {
+  height: 0.9rem;
+  border-radius: 0 4px 4px 0;
+  background: rgb(255 243 222 / 0.62);
+  transition: width 320ms cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.own {
+  font-weight: 700;
+}
+
+.own span {
+  background: var(--key);
+}
+
+.note {
+  font-size: 0.9375rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.buttons button {
+  min-height: 2.75rem;
+  padding: 0.35rem 1rem;
+  border: 2px solid var(--salt);
+  border-radius: 0.375rem;
+  background: var(--mat);
+  font-weight: 700;
+}
+
+.buttons [aria-pressed='true'] {
+  background: var(--salt);
+  color: var(--dusk);
+}
+
+.buttons button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+@media (max-width: 60rem) {
+  .table {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .mat {
+    grid-area: auto;
+    justify-self: center;
+    width: min(100%, 36rem);
+  }
+}
+
+@media (max-width: 40rem) {
+  .table {
+    padding-top: 5.25rem;
+    background-size:
+      10rem 10rem,
+      10rem 10rem,
+      2rem 2rem,
+      2rem 2rem,
+      auto;
+  }
+
+  .pin {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .thread line {
+    stroke-width: 7;
+  }
+
+  .strips div {
+    grid-template-columns: 10.75rem minmax(0, 1fr);
+    font-size: 1rem;
+  }
+}
+
+.paper {
+  background: var(--salt);
+  color: var(--dusk);
+}
+
+/* The three lines keep their colours in the list, the plot and the dots. */
+.chart {
+  --l1: #b06a00;
+  --l2: #1f56e0;
+  --l3: #b0184a;
+
+  margin: 2rem 0 0;
+}
+
+.chart [data-layers='1'] {
+  --line: var(--l1);
+}
+
+.chart [data-layers='2'] {
+  --line: var(--l2);
+}
+
+.chart [data-layers='3'] {
+  --line: var(--l3);
+}
+
+.readout {
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .legend li {
+  margin: 0;
+}
+
+.legend li::before {
+  content: '';
+  display: inline-block;
+  width: 1.1rem;
+  height: 3px;
+  margin-right: 0.45rem;
+  vertical-align: 0.3em;
+  background: var(--line);
+}
+
+.frame {
+  position: relative;
+  height: clamp(13rem, 30vw, 19rem);
+  margin: 1.25rem 0.75rem 2.25rem 3rem;
+}
+
+.level {
+  position: absolute;
+  inset: auto 0;
+  height: 0;
+  border-top: 1px solid rgb(42 7 25 / 0.18);
+  text-indent: -3rem;
+  line-height: 0;
+  font-size: 0.9375rem;
+  pointer-events: none;
+}
+
+.plot {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+
+.plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.plot polyline {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hair {
+  position: absolute;
+  inset-block: 0;
+  width: 0;
+  border-left: 1px solid var(--dusk);
+}
+
+.dot {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--salt);
+  border-radius: 50%;
+  background: var(--line);
+  translate: -50% -50%;
+}
+
+.tick {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  font-size: 0.9375rem;
+  translate: -50%;
+}
+
+.chart figcaption {
+  font-size: 0.9375rem;
+}
+
+.chart details {
+  margin-top: 0.75rem;
+}
+
+.chart summary {
+  padding-block: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chart table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart :is(th, td) {
+  padding: 0.3rem 1.25rem 0.3rem 0;
+  border-bottom: 1px solid rgb(42 7 25 / 0.18);
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread line,
+  .pin,
+  .strips span {
+    transition: none;
+  }
+}
+
+@media print {
+  .mat,
+  .score {
+    display: none;
+  }
+
+  .table {
+    display: block;
+    min-height: 0;
+    padding: 0 0 1rem;
+    background: none;
+    color: #000;
+  }
+}

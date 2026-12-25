@@ -12,6 +12,7 @@
   --today: #1f56e0; /* the circle on today, the main button there */
   --ink: #0b2540; /* text on both */
   --noon: #0b3aa6; /* Budget Wizer */
+  --mat: #0d5243; /* the cutting mat of the thesis */
   --stop: #b3122c; /* error messages, nothing else */
   --gutter: max(clamp(1.25rem, 4vw, 3.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
 }
