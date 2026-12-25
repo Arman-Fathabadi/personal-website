@@ -12,6 +12,8 @@ const HOLD = 0.3;
 /** Stretches of the film that are bright enough for dark text: at the top, where the menu is, and at the bottom, where the buttons are. */
 const BRIGHT_TOP = [[0, 0.5], [1.62, 3.44]];
 const BRIGHT_BOTTOM = [[1.62, 3.44]];
+/** Where the blue table of the calculator gives way to the warm one of the week. */
+const WARM = 2.47;
 
 const near = (t: number, stop: number) => {
   const d = Math.min(1, Math.max(0, (Math.abs(t - stop) - 0.035) / 0.09));
@@ -98,7 +100,9 @@ export default function Film({ children }: { children: React.ReactNode }) {
       header.style.backgroundColor = tone?.color ?? '';
       const within = (stretches: number[][]) => stretches.some(([from, to]) => seen >= from && seen < to);
       host.dataset.header = (tone?.dark ?? !within(BRIGHT_TOP)) ? 'light' : 'dark';
-      host.toggleAttribute('data-bright', within(BRIGHT_BOTTOM));
+      if (within(BRIGHT_BOTTOM)) host.dataset.bright = seen < WARM ? 'blue' : 'warm';
+      else delete host.dataset.bright;
+      host.toggleAttribute('data-solid', !!tone);
       host.dataset.scene = String(scene);
       host.toggleAttribute('data-covered', covers.some(over(window.innerWidth - 40, window.innerHeight - 24)));
     };

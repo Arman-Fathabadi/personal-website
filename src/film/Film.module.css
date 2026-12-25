@@ -88,6 +88,40 @@
   display: none;
 }
 
+/* On the way between two stops, blocks and keys pass behind the menu and the buttons. */
+.top::before,
+.controls::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms;
+}
+
+.top::before {
+  inset: 0 0 -3rem;
+  background: linear-gradient(rgb(var(--veil) / 0.8) 40%, rgb(var(--veil) / 0));
+}
+
+.controls::before {
+  inset: -3.5rem -4rem -3rem -7rem;
+  background: radial-gradient(closest-side, rgb(var(--veil) / 0.85) 55%, rgb(var(--veil) / 0));
+}
+
+.film[data-bright='blue'] {
+  --veil: 172 218 248;
+}
+
+.film[data-bright='warm'] {
+  --veil: 243 214 191;
+}
+
+.film[data-bright]:not([data-solid]) .top::before,
+.film[data-bright] .controls::before {
+  opacity: 1;
+}
+
 .name:hover,
 .top nav a:hover,
 .control:hover,
