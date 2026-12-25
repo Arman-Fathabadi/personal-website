@@ -284,7 +284,8 @@ export async function createFilm(canvas: HTMLCanvasElement, options: FilmOptions
     lens.show(shot.scene, shot.film);
   };
 
-  const pause = () => new Promise<void>((r) => (shown < 0 ? r() : setTimeout(r, 30)));
+  /** Waits for the next picture to be over. Shadows are drawn once per picture, so two steps within one would leave some unprepared. */
+  const pause = () => new Promise<void>((r) => (shown < 0 ? r() : setTimeout(() => requestAnimationFrame(() => setTimeout(r)), 15)));
 
   /*
    * Mirrors and shadows ask for their pipelines in the middle of a picture and would hold it up until the graphics driver is
