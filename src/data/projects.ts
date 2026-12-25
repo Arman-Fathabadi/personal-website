@@ -10,6 +10,8 @@ export type Project = {
   summary: string;
   /** The same in one breath, for phones. */
   brief: string;
+  /** What it is made of, for the page that shows everything at a glance. */
+  facts: string;
   /** For search results and shared links. */
   about: string;
   /** Left out while the repository has nothing in it. */
@@ -32,6 +34,8 @@ export const projects: Project[] = [
     summary:
       'A 3D driving game where the police hunt you down and you try to stay alive. I built it in Unity 6 with C#, from the chase AI to the car physics.',
     brief: 'The police hunt you down, you try to stay alive. A 3D driving game in Unity 6 and C#.',
+    facts:
+      'A 3D driving game in Unity 6 and C#. The police follow your trail, speed up when they fall behind and back out when they get stuck.',
     about:
       'A Unity 6 driving game with police cars that chase you, physics-based handling and spatial audio. How it was built, what was hard and the source code.',
     source: 'https://github.com/Arman-Fathabadi/FatalChase',
@@ -55,6 +59,8 @@ export const projects: Project[] = [
     summary:
       'My calculator does sums, trigonometry, matrices and graphs in one window, all in plain Java. This one draws in 3D: type a function of x and y, and the paper takes its shape.',
     brief: 'Sums, matrices and graphs in plain Java. This one draws in 3D.',
+    facts:
+      'A graphing calculator in plain Java with its own expression parser, sums with 15 digits, matrices and 80 passing parser tests.',
     about:
       'A Java graphing calculator with its own expression parser, a keypad that works in decimal and 80 passing parser tests. Try it live or read how it was built.',
     source: 'https://github.com/Arman-Fathabadi/Scientific-Calculator',
@@ -79,6 +85,8 @@ export const projects: Project[] = [
     summary:
       'Fill in one good week, and PrepTime plans the next three. A Python service learns the pattern of your week, and a Next.js calendar shows the plan.',
     brief: 'Fill in one good week, and PrepTime plans the next three. In Python and Next.js.',
+    facts:
+      'A study planner in Next.js and TypeScript. A FastAPI service in Python learns one good week and plans the next three.',
     about:
       'A study planner that learns the pattern of one good week and plans the next three, built with Next.js and FastAPI. How it was built and the source code.',
     source: 'https://github.com/Arman-Fathabadi/Preptime-updated',
@@ -102,6 +110,8 @@ export const projects: Project[] = [
     summary:
       'My family needed one budget that everyone could update. The app syncs expenses between phones in under a second, imports CSV files and sorts each transaction into a category.',
     brief: 'One budget for my whole family, synced between phones in under a second. In React Native and Firebase.',
+    facts:
+      'A budget app for families in React Native and Firebase that syncs between phones in under a second.',
     about:
       'A shared budget app for families, built with React Native, Firebase, Python and SQL. How it syncs in under a second and what was hard.',
     built: [

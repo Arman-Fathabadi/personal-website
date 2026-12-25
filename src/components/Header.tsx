@@ -16,6 +16,9 @@ export default function Header({ home = '/', light }: { home?: string; light?: b
         <a href={`${home}#work`}>Work</a>
         <a href={`${home}#about`}>About</a>
         <a href={`${home}#contact`}>Contact</a>
+        <Link href="/at-a-glance/" className={styles.wide}>
+          At a glance
+        </Link>
         {site.resumeUrl && <a href={site.resumeUrl}>Resume</a>}
       </nav>
     </header>

@@ -32,6 +32,10 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
+        "source": "/at-a-glance/**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
         "source": "/projects/**",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },

@@ -30,7 +30,7 @@ for (const [width, height] of [[320, 640], [390, 745], [820, 1106], [844, 390], 
 }
 
 for (const [width, height] of [[390, 745], [1440, 900]]) {
-  test(`the Tab key reaches everything on screen at ${width} by ${height}`, async ({ page }) => {
+  test(`the Tab key reaches everything on screen at ${width} by ${height}`, async ({ page, browserName }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openFilm(page);
@@ -41,15 +41,20 @@ for (const [width, height] of [[390, 745], [1440, 900]]) {
         const box = e.getBoundingClientRect();
         let shown = 1;
         for (let x: Element | null = e; x; x = x.parentElement) shown *= Number(getComputedStyle(x).opacity);
-        return { name: (e.textContent || e.id).trim().slice(0, 30), top: box.top, bottom: box.bottom, shown, seen: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
+        return { name: (e.textContent || e.id).trim().slice(0, 30), top: box.top, bottom: box.bottom, screen: innerHeight, scroll: scrollY, shown, seen: box.top >= 0 && box.bottom <= innerHeight && shown > 0.9 };
       });
     let stops = 0;
     for (; stops < 80; stops++) {
-      await page.keyboard.press('Tab');
+      // Safari skips links unless the Option key is held.
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
       const at = await focused();
       if (!at) break;
       // The page scrolls to the scene of a link that has faded out, and the words come with it.
-      await expect.poll(focused, { message: `${at.name} is on screen` }).toMatchObject({ seen: true });
+      let now = at;
+      await expect
+        .poll(async () => ((now = (await focused()) ?? now), now.seen))
+        .toBe(true)
+        .catch(() => expect.soft(now, `${at.name} is on screen`).toEqual({ ...now, seen: true, scroll: 'any' }));
     }
     expect(stops).toBeGreaterThan(20);
   });

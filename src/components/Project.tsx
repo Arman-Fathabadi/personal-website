@@ -92,6 +92,7 @@ export default function Project({ project }: { project: ProjectData }) {
           </Link>
           <footer data-tone className={`${page.ember} ${page.foot}`}>
             <Link href="/#contact">Write to me</Link>
+            <Link href="/at-a-glance/">At a glance</Link>
             <a href={site.github}>GitHub</a>
             <a href={site.linkedin}>LinkedIn</a>
             {(CAR.includes(project.stop) || CAR.includes(next.stop)) && <CarCredit />}

@@ -1,5 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
+const browser = (process.env.BROWSER ?? 'chromium') as 'chromium' | 'firefox' | 'webkit';
+const chrome = {
+  // The test computers at GitHub come with Chrome.
+  channel: process.env.CI ? 'chrome' : undefined,
+  launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+};
+
 /** The tests look at the finished site in `dist`, so run `npm run build` first. */
 export default defineConfig({
   testDir: 'tests',
@@ -14,9 +21,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://localhost:4180',
-    // The test computers at GitHub come with Chrome.
-    channel: process.env.CI ? 'chrome' : undefined,
-    launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    browserName: browser,
+    ...(browser === 'chromium' && chrome),
   },
   webServer: { command: 'npm run serve', url: 'http://localhost:4180', reuseExistingServer: !process.env.CI },
 });

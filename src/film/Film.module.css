@@ -53,6 +53,13 @@
   padding: 0.75rem;
 }
 
+/* Phones have no room for a fourth word; the opening and the end of each project lead there too. */
+@media (max-width: 40rem) {
+  .top nav .wide {
+    display: none;
+  }
+}
+
 /* Without 3D the header can't follow the light, so it stays with the opening. */
 .ready .top {
   position: fixed;

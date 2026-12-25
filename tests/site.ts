@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects';
 
-export const pages = ['/', ...projects.map((p) => `/projects/${p.slug}/`), '/system/'];
+export const pages = ['/', '/at-a-glance/', ...projects.map((p) => `/projects/${p.slug}/`), '/system/'];
 
 /** Collects everything the browser complains about: script errors, missing files, blocked scripts. */
 export function complaints(page: Page) {
