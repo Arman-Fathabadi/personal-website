@@ -8,7 +8,7 @@ export const FACE = { w: 12.4, d: 21, high: 1.5 };
 export const DISPLAY = { z: -7.12, w: 11, d: 2.7 };
 
 const ROWS: [kind: Key['kind'], depth: number, labels: string[]][] = [
-  ['menu', 0.95, ['DEL', 'AC', 'Light', 'History']],
+  ['menu', 0.95, ['DEL', 'AC', 'Dark', 'History']],
   ['number', 1.62, ['7', '8', '9', '+']],
   ['number', 1.62, ['4', '5', '6', '−']],
   ['number', 1.62, ['1', '2', '3', '×']],
