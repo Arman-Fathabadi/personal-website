@@ -137,6 +137,7 @@ export function buildRoad(maps: RoadMaps, cars: Footprint[], mirrorScale: number
 
   const mesh = new Mesh(section(), material);
   mesh.position.z = 100;
+  mesh.name = 'ground';
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   mesh.add(mirror.target);

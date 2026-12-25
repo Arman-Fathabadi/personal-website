@@ -92,6 +92,7 @@ async function buildFlat(kit: Kit, spec: DaySpec, wet: number) {
     { color: color.mul(pool.mul(0.55).oneMinus()), rough, normal, open: shade, base: 0.022 },
   );
   const ground = new Mesh(new PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), material);
+  ground.name = 'ground';
   ground.receiveShadow = true;
   ground.frustumCulled = false;
   ground.add(mirror.target);

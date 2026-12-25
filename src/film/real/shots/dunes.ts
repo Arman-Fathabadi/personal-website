@@ -114,10 +114,11 @@ export const makeDunes: MakeShot = async (kit) => {
   const height = desert();
   const cell = small ? 2.6 : 1.5;
   const land = new Mesh(
-    sheet(graded(cell, small ? 60 : 110, 700), graded(cell, small ? 90 : 130, 760).map((z) => z - 1130), height),
+    await sheet(graded(cell, small ? 60 : 110, 700), graded(cell, small ? 90 : 130, 760).map((z) => z - 1130), kit.rest, height),
     material,
   );
   land.frustumCulled = false;
+  land.name = 'ground';
   land.castShadow = land.receiveShadow = true;
 
   /* Coins */
@@ -128,7 +129,6 @@ export const makeDunes: MakeShot = async (kit) => {
   disc.computeVertexNormals();
   const local = varying(positionGeometry, 'vCoin');
   const gold = (() => {
-    
     const round = normalize(normalLocal);
     // Which way the coin's own axes point, worked out from how its picture lies on the screen.
     const uv = vec2(local.x, local.z).div(r * 2).add(0.5);

@@ -36,6 +36,7 @@ export type Drive = { x: number; yaw: number; steer: number; roll: number; pitch
 
 /** A scene of the film. Its own lights and materials, the shared car, camera and lens. */
 export type Shot = {
+  /** What carries mirrors and shadows is called `ground` in every scene. */
   scene: Scene;
   film: Film;
   /** Direction of a visible sun, for light shafts. */
@@ -60,6 +61,8 @@ export type Kit = {
   skins(name: string, rows: number): Promise<Skins>;
   sky(name: SkyName): Promise<Texture>;
   model(name: string): Promise<Model>;
+  /** Lets the scene on screen draw a picture before a long job goes on. */
+  rest(): Promise<void>;
 };
 export type MakeShot = (kit: Kit) => Promise<Shot>;
 

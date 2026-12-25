@@ -1,6 +1,6 @@
 import {
   BackSide, Color, DataTexture, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, NoColorSpace,
-  RepeatWrapping, SphereGeometry, TextureLoader, Vector3, type Node, type Texture,
+  RepeatWrapping, SphereGeometry, Vector3, type Node, type Texture,
 } from 'three/webgpu';
 import {
   Fn, asin, atan, cameraPosition, clamp, dot, exp, float, log2, max, min, mix, normalize, output, positionWorld, pow, reflect, smoothstep, texture, transformNormalToView, uniform, vec2, vec3, vec4,
@@ -63,8 +63,8 @@ export type DaySpec = {
   layer: number;
 };
 
-export async function loadSky(files: string, edition: string, name: SkyName, small: boolean) {
-  const map = await new TextureLoader().loadAsync(`${files}sky-${name}${small ? '-small' : ''}.webp${edition}`);
+export async function loadSky(file: (name: string) => Promise<Texture>, name: SkyName, small: boolean) {
+  const map = await file(`sky-${name}${small ? '-small' : ''}`);
   map.wrapS = RepeatWrapping;
   map.colorSpace = NoColorSpace;
   map.minFilter = LinearMipmapLinearFilter;

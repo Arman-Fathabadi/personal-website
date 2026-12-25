@@ -226,8 +226,9 @@ export const makeTerraces: MakeShot = async (kit) => {
   })();
   // Fine around the bridge, coarser further out; places are along the road of the film.
   const grid = small ? 2 : 1.15;
-  const terrain = new Mesh(sheet(graded(grid, small ? 60 : 75, 2300), graded(grid, small ? 110 : 135, 2300).map((z) => z - 565)), ground);
+  const terrain = new Mesh(await sheet(graded(grid, small ? 60 : 75, 2300), graded(grid, small ? 110 : 135, 2300).map((z) => z - 565), kit.rest), ground);
   terrain.frustumCulled = false;
+  terrain.name = 'ground';
   terrain.castShadow = terrain.receiveShadow = true;
 
   /* Bridge. Its parts are placed along the road of the film. */

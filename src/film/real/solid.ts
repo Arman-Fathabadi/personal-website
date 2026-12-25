@@ -61,15 +61,20 @@ export function graded(cell: number, fine: number, reach: number) {
   return [...out.slice(1).reverse().map((v) => -v), ...out];
 }
 
-/** A sheet of ground over these places; `height` lifts each point and shapes the light on it. */
-export function ground(xs: number[], zs: number[], height?: (x: number, z: number) => number) {
+/** A sheet of ground over these places; `height` lifts each point and shapes the light on it. Takes a rest now and then. */
+export async function ground(xs: number[], zs: number[], rest: () => Promise<void>, height?: (x: number, z: number) => number) {
   const n = xs.length * zs.length;
   const at = new Float32Array(n * 3);
   const facing = height ? new Float32Array(n * 3) : undefined;
   const index: number[] = [];
   const v = new Vector3();
   let k = 0;
-  zs.forEach((z, j) =>
+  let since = performance.now();
+  for (const [j, z] of zs.entries()) {
+    if (performance.now() - since > 8) {
+      await rest();
+      since = performance.now();
+    }
     xs.forEach((x, i) => {
       at.set([x, height ? height(x, z) : 0, z], k);
       if (height && facing) {
@@ -81,8 +86,8 @@ export function ground(xs: number[], zs: number[], height?: (x: number, z: numbe
       const d = j * xs.length + i;
       const [a, b, c] = [d - xs.length - 1, d - xs.length, d - 1];
       index.push(a, c, b, b, c, d);
-    }),
-  );
+    });
+  }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(at, 3));
   if (facing) g.setAttribute('normal', new BufferAttribute(facing, 3));

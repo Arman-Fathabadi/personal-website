@@ -1,6 +1,6 @@
 import {
   AgXToneMapping, Color, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, NoColorSpace, PCFShadowMap, PerspectiveCamera, RepeatWrapping,
-  TextureLoader, Vector3, WebGPURenderer, type Texture,
+  Texture, TextureLoader, Vector3, WebGPURenderer, type Object3D,
 } from 'three/webgpu';
 import { CUT, samplePose } from '../camera';
 import type { Film as Plain } from '../engine';
@@ -97,8 +97,19 @@ export async function createRealFilm(canvas: HTMLCanvasElement, options: RealOpt
   camera.layers.enable(1);
   const portrait = () => canvas.clientWidth < canvas.clientHeight * 0.9;
 
+  // WebGPU takes pictures that are already unpacked, which happens in the background. WebGL can't turn those upside down.
+  const unpacked = 'isWebGPUBackend' in renderer.backend;
+  const file = async (name: string): Promise<Texture> => {
+    const url = `${FILES}${name}.webp${EDITION}`;
+    if (!unpacked) return new TextureLoader().loadAsync(url);
+    const answer = await fetch(url);
+    if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
+    const t = new Texture(await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+    t.needsUpdate = true;
+    return t;
+  };
+
   // Everything the scenes load, kept once for all of them.
-  const textures = new TextureLoader();
   const shelf = new Map<string, Promise<unknown>>();
   const once = <T>(key: string, load: () => Promise<T>) => {
     if (!shelf.has(key)) shelf.set(key, load());
@@ -111,17 +122,18 @@ export async function createRealFilm(canvas: HTMLCanvasElement, options: RealOpt
     portrait,
     picture: (name, colors = NoColorSpace) =>
       once(name, async () => {
-        const t = await textures.loadAsync(`${FILES}${name}.webp${EDITION}`);
+        const t = await file(name);
         t.wrapS = t.wrapT = RepeatWrapping;
         t.colorSpace = colors;
         t.anisotropy = 8;
         t.minFilter = LinearMipmapLinearFilter;
         t.magFilter = LinearFilter;
-        return t as Texture;
+        return t;
       }),
     skins: (name, rows) => once(name, () => loadSkins(`${FILES}${name}.webp${EDITION}`, level.relief, rows)),
-    sky: (name) => once(`sky-${name}`, () => loadSky(FILES, EDITION, name, level.small)),
+    sky: (name) => once(`sky-${name}`, () => loadSky(file, name, level.small)),
     model: (name) => once(name, () => loadModel(`${FILES}${name}.glb${EDITION}`)),
+    rest: () => pause(),
   };
 
   const lens = buildLens(renderer, camera, level);
@@ -223,23 +235,53 @@ export async function createRealFilm(canvas: HTMLCanvasElement, options: RealOpt
     lens.show(shot.scene, shot.film);
   };
 
-  const pause = () => new Promise((r) => setTimeout(r, 30));
+  const pause = () => new Promise<void>((r) => (shown < 0 ? r() : setTimeout(r, 30)));
+  /** Prepares the materials of a scene, and with them its mirrors and shadows. */
+  const compile = async (shot: Shot) => {
+    const scene = lens.view.scene;
+    lens.view.scene = shot.scene;
+    const compiled = lens.view.compileAsync(renderer);
+    lens.view.scene = scene;
+    await compiled;
+  };
+  /**
+   * The same a few things at a time, for while another scene is on screen: mirrors and shadows are prepared in one go for
+   * whatever is visible, and browsers slow a page down to one picture a second if a single one takes too long.
+   */
+  const compileInTurns = async (shot: Shot) => {
+    const things: Object3D[] = [];
+    const was: [Object3D, boolean, boolean][] = [];
+    shot.scene.traverse((o) => {
+      was.push([o, o.visible, o.frustumCulled]);
+      const thing = 'material' in o;
+      o.visible = !thing || o.name === 'ground';
+      o.frustumCulled = false;
+      if (thing && !o.visible) things.push(o);
+    });
+    await compile(shot);
+    while (things.length && !closed) {
+      await pause();
+      const few = things.splice(0, 2);
+      for (const o of few) o.visible = true;
+      await compile(shot);
+      for (const o of few) o.visible = false;
+    }
+    for (const [o, visible, culled] of was) [o.visible, o.frustumCulled] = [visible, culled];
+  };
   /** Loads a scene and prepares it for the graphics chip, so that it doesn't stutter the first time it appears. */
   const load = (index: number): Promise<void> =>
     (coming[index] ??= (async () => {
       const make = await SHOTS[index].make();
       const shot = await make(kit);
       if (closed) return shot.dispose();
+      await pause();
       if (graph) shot.plot?.(graph, true);
-      const scene = lens.view.scene;
-      lens.view.scene = shot.scene;
-      const compiled = lens.view.compileAsync(renderer);
-      lens.view.scene = scene;
-      await compiled;
+      if (shown < 0) await compile(shot);
+      else await compileInTurns(shot);
       if (closed) return shot.dispose();
       ready[index] = shot;
       if (shown < 0) return;
-      // One hidden picture gets mirrors and shadows ready as well.
+      // One hidden picture sets up what is left.
       await pause();
       const before = shown;
       const keep = { t, lastZ, travelled, speed };

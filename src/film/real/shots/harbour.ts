@@ -148,6 +148,7 @@ export const makeHarbour: MakeShot = async (kit) => {
       },
     ),
   );
+  ground.name = 'ground';
   ground.receiveShadow = true;
   ground.frustumCulled = false;
   ground.add(mirror.target);

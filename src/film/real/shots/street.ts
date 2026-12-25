@@ -26,6 +26,7 @@ export const makeStreet: MakeShot = async (kit) => {
   const scene = new Scene();
   const sky = buildNightSky(street);
   const city = buildStreet({ street, rooms, skins });
+  await kit.rest();
   const feet = Array.from({ length: 1 + level.cops }, () => uniform(new Vector4(0, 1e4, 0.93, 2.15)));
   const road = buildRoad({ asphalt, tone, street, skins }, feet, level.mirror, level.taps);
   scene.add(sky, city.group, road.mesh);
@@ -82,7 +83,8 @@ export const makeStreet: MakeShot = async (kit) => {
   for (const o of shown) o.visible = false;
   for (const b of live.beams) b.value.w = 0;
   city.place(0, 0);
-  photographFronts(renderer, scene, level.fronts);
+  await kit.rest();
+  await photographFronts(renderer, scene, level.fronts, kit.rest);
   for (const o of shown) o.visible = true;
 
   return {
