@@ -14,13 +14,15 @@ import { buildRoad } from './road';
 import { loadSkins } from './skins';
 
 const FILES = '/film/real/';
+/** Browsers keep these files for a while: count up whenever one of them changes. */
+const EDITION = '?v=2';
 /** Metres per second. */
 const CRUISE = 34;
 const { clamp, damp, degToRad, lerp, smoothstep } = MathUtils;
 
 export type Quality = 'high' | 'middle' | 'low';
 const LEVELS = {
-  high: { pixels: 1.8e6, mirror: 0.5, taps: 7, samples: 4, blurSteps: 12, depth: true, rain: 2600, spray: 46, cops: 3, shadow: 1024, mist: 10, fronts: 4096, relief: true },
+  high: { pixels: 2.2e6, mirror: 0.5, taps: 7, samples: 4, blurSteps: 12, depth: true, rain: 2600, spray: 46, cops: 3, shadow: 1024, mist: 10, fronts: 4096, relief: true },
   middle: { pixels: 1.4e6, mirror: 0.4, taps: 5, samples: 4, blurSteps: 9, depth: false, rain: 1500, spray: 30, cops: 3, shadow: 1024, mist: 7, fronts: 4096, relief: true },
   low: { pixels: 0.95e6, mirror: 0.3, taps: 3, samples: 4, blurSteps: 0, depth: false, rain: 700, spray: 16, cops: 2, shadow: 512, mist: 4, fronts: 2048, relief: false },
 };
@@ -56,7 +58,7 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: options.webgl, powerPreference: 'high-performance' });
   const textures = new TextureLoader();
   const load = async (name: string, colors = NoColorSpace as string) => {
-    const t = await textures.loadAsync(`${FILES}${name}.webp`);
+    const t = await textures.loadAsync(`${FILES}${name}.webp${EDITION}`);
     t.wrapS = t.wrapT = RepeatWrapping;
     t.colorSpace = colors;
     t.anisotropy = 8;
@@ -65,8 +67,8 @@ export async function createChase(canvas: HTMLCanvasElement, options: ChaseOptio
     return t;
   };
   const [, skins, asphalt, tone, street, rooms, beads, puff, coupe, police, sedan] = await Promise.all([
-    renderer.init(), loadSkins(`${FILES}${level.relief ? 'walls' : 'walls-small'}.webp`, level.relief), load('asphalt'), load('asphalt-tone'), load('street'), load('rooms', SRGBColorSpace), load('beads'), load('puff'),
-    loadModel(`${FILES}coupe.glb`), loadModel(`${FILES}police.glb`), loadModel(`${FILES}sedan.glb`),
+    renderer.init(), loadSkins(`${FILES}${level.relief ? 'walls' : 'walls-small'}.webp${EDITION}`, level.relief), load('asphalt'), load('asphalt-tone'), load('street'), load('rooms', SRGBColorSpace), load('beads'), load('puff'),
+    loadModel(`${FILES}coupe.glb${EDITION}`), loadModel(`${FILES}police.glb${EDITION}`), loadModel(`${FILES}sedan.glb${EDITION}`),
     document.fonts.ready,
   ]);
   renderer.toneMapping = AgXToneMapping;

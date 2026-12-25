@@ -110,7 +110,7 @@ export function buildRoad(maps: RoadMaps, cars: Footprint[], mirrorScale: number
     const far = clamp(p.sub(vec3(0)).length().div(60), 0, 1);
     const uv = screenUV.flipX().add(tilt.mul(vec2(0.022, 0.05)).mul(mix(1, 0.3, far)));
     const spread = mix(0.15, 0.006, puddle);
-    const lod = mix(float(taps > 4 ? 3.1 : 3.8), 0.4, puddle);
+    const lod = mix(float(taps > 4 ? 3.4 : 3.8), 0.4, puddle);
     const jitter = interleavedGradientNoise(screenCoordinate).mul(2).sub(1);
     const sum = vec3(0).toVar();
     let total = 0;
@@ -118,7 +118,7 @@ export function buildRoad(maps: RoadMaps, cars: Footprint[], mirrorScale: number
       const k = ((i + 0.5) / taps) * 2 - 1;
       const w = 1 - Math.abs(k) * 0.75;
       total += w;
-      const tap = mirror.sample(uv.add(vec2(0, spread.mul(jitter.mul(0.55).div(taps).add(k))))).level(lod) as unknown as ReturnType<typeof vec3>;
+      const tap = mirror.sample(uv.add(vec2(0, spread.mul(jitter.mul(0.7).div(taps).add(k))))).level(lod) as unknown as ReturnType<typeof vec3>;
       sum.addAssign(tap.rgb.min(16).mul(w));
     }
     return sum.div(total);

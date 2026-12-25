@@ -104,8 +104,8 @@ export default function ChasePreview({ children }: { children: React.ReactNode }
         <section className={`${film.stop} ${film.chase}`} aria-labelledby="chase-title">
           <div className={film.pin}>
             <picture>
-              <source media="(max-aspect-ratio: 9/10)" srcSet="/film/real/still-tall.webp" />
-              <img src="/film/real/still-wide.webp" alt="" className={film.still} fetchPriority="high" />
+              <source media="(max-aspect-ratio: 9/10)" srcSet="/film/real/still-tall.webp?v=2" />
+              <img src="/film/real/still-wide.webp?v=2" alt="" className={film.still} fetchPriority="high" />
             </picture>
             <div className={`${film.words} ${styles.words}`}>
               <h1 id="chase-title" className={film.title}>

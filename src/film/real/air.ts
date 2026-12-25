@@ -50,11 +50,11 @@ export function buildRain(count: number) {
   const along = normalize(velocity);
   const across = normalize(cross(along, center.sub(cameraPosition)));
   m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(
-    vec4(center.add(along.mul(positionLocal.y.mul(s.w.mul(0.22).add(0.2)))).add(across.mul(positionLocal.x.mul(0.007))), 1),
+    vec4(center.add(along.mul(positionLocal.y.mul(s.w.mul(0.3).add(0.32)))).add(across.mul(positionLocal.x.mul(0.005))), 1),
   );
   const bright = varying(lampLight(center, vec3(0, 1, 0)).add(sirenLight(center, vec3(0, 0, 1))).add(beamLight(center, vec3(0, 0, 1)).mul(4)).mul(0.045).add(vec3(0.01, 0.012, 0.018)));
   const far = center.sub(cameraPosition).length();
-  const fade = varying(smoothstep(1.4, 4.5, far).mul(smoothstep(17, 8, far)));
+  const fade = varying(smoothstep(2, 7, far).mul(smoothstep(17, 8, far)));
   m.colorNode = vec4(bright.mul(fade).mul(power).mul(smoothstep(0, 0.5, uv().y).mul(smoothstep(1, 0.6, uv().y))), 1);
   const mesh = new Mesh(cards(count, 91) as BufferGeometry, m);
   mesh.frustumCulled = false;
